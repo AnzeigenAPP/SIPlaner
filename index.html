@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Innendienst-Planer</title>
+<style>
+/* Halber Bildschirm (≈ 960 px): links Einsatzmittel, rechts Objektschutz. */
+:root{color-scheme:dark;--bg:#0a1a3f;--c:#10285a;--c2:#17306a;--l:#23407f;--t:#e8edf8;--m:#a3b4d9;--b:#6ea0ff;--ok:#4ade80;--okd:#1f9d55;--wn:#fbbf24;--pu:#c4a5ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif}
+header{background:linear-gradient(135deg,#0a2a6b,#1550b8);color:#fff;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;position:sticky;top:0;z-index:10}
+header h1{font-size:18px;margin:0 4px 0 0}
+header .uhr{font:600 20px ui-monospace,Menlo,Consolas,monospace;margin-left:auto}
+header input,header select{width:auto;background:#0d2a68;border:1px solid rgba(255,255,255,.35);color:#fff}
+.ib{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:6px 10px}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);gap:14px;padding:12px 14px;max-width:1700px;margin:0 auto;align-items:start}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px;color:var(--b);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .k{margin-left:auto;font-weight:400}
+.sub{margin:14px 0 6px;font-size:14px;color:var(--b)}
+input,select,textarea{background:var(--bg);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;width:100%;color-scheme:dark}
+select option{background:var(--c);color:var(--t)}
+input::-webkit-calendar-picker-indicator{filter:invert(.85)}
+textarea{min-height:90px;resize:vertical}
+button{font:inherit;font-size:14px;border-radius:8px;border:1px solid var(--l);background:var(--c2);color:var(--b);padding:6px 11px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.3;cursor:default}
+button.p{background:var(--b);color:#fff;border-color:var(--b)}
+button.g{background:var(--okd);color:#fff;border-color:var(--okd)}
+button.klein{padding:2px 8px;font-size:13px}
+.k{font-size:12.5px;color:var(--m)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Einsatzmittel-Kacheln */
+.emkopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.emkopf h2{margin:0;font-size:16px;color:var(--b);margin-right:auto}
+.emkopf input{width:150px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:10px}
+.tile{background:var(--c);border:1px solid var(--l);border-left:6px solid var(--l);border-radius:12px;padding:8px 12px 10px}
+.t1{display:flex;align-items:center;gap:10px}
+.t1 .nrbox{flex:1;line-height:1.15}
+.emnr{font-size:25px;font-weight:800;white-space:nowrap}
+.lap{font-size:11.5px;color:var(--pu);font-weight:600;margin-left:6px}
+.synz{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px}
+.hint{font-size:13px;color:var(--pu);font-weight:700}
+.cnt{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:11.5px;color:var(--m)}
+.cnt button{width:22px;height:22px;padding:0;font-size:13px;line-height:1;border-radius:6px}
+.cnt b{font-size:13px;min-width:14px;text-align:center;color:var(--m)}
+button.ess{border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;color:var(--m);background:transparent;border:1px dashed var(--m)}
+button.ess.ja{background:rgba(74,222,128,.16);color:var(--ok);border:1px solid var(--okd)}
+/* Schreibarbeit groß */
+.sw{margin-top:8px;border-radius:10px;padding:8px 10px;background:var(--c2);border:1px solid var(--l)}
+.sw.voll{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.5)}
+.swk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--m);white-space:nowrap}
+.swk input{flex:1;font-size:15px;padding:5px 10px;min-width:120px;margin-left:auto}
+.sw .chips{margin-top:7px}
+.swk b{font-size:18px;color:var(--wn)}
+.sw:not(.voll) .swk b{color:var(--ok);font-size:14px}
+.sw .chip{font-size:17px;font-weight:600;padding:4px 4px 4px 13px;background:var(--c);border-color:rgba(251,191,36,.55)}
+.sw .chip.done{border-color:var(--l);font-weight:400}
+.t2{display:grid;grid-template-columns:84px 1fr;gap:6px 8px;margin-top:8px;align-items:center}
+.lbl{font-size:11.5px;color:var(--m)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{display:inline-flex;align-items:center;background:var(--c2);border:1px solid var(--l);border-radius:99px;padding:2px 2px 2px 10px;font-size:14px;white-space:nowrap}
+.chip button{border:0;background:transparent;color:var(--m);padding:0 7px;font-size:12px}
+.chip.done{text-decoration:line-through;opacity:.5}
+.chip label{cursor:pointer}
+.chips select{width:auto;padding:3px 6px;font-size:13px}
+.chips input{width:120px;padding:3px 7px;font-size:13px;flex:1}
+.leer{color:var(--m);font-size:13px;padding:8px 0}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--c2);color:var(--m);white-space:nowrap}
+.tag.gr{background:rgba(74,222,128,.15);color:var(--ok)}
+
+/* Objektschutz: eine einfache Liste, alles änderbar */
+.oeff input{width:100px}
+.start{border-color:var(--wn);background:rgba(251,191,36,.08)}
+.plan{width:100%;border-collapse:collapse;margin-top:8px}
+.plan td{padding:4px 3px;border-bottom:1px solid var(--l)}
+.plan td.st{width:1%;color:var(--m);padding:0 2px}
+.plan input{width:100px;font:600 15px ui-monospace,Menlo,Consolas,monospace;padding:5px 6px}
+.plan select{font-size:15px;font-weight:700}
+.plan tr.jetzt td{background:rgba(31,157,85,.30)}
+.plan tr.jetzt td:first-child{box-shadow:inset 5px 0 0 var(--ok)}
+.plan tr.jetzt input,.plan tr.jetzt select{border-color:var(--ok);color:var(--ok)}
+.plan tr.vorbei td{opacity:.6}
+button.neu{background:var(--wn);color:#1a1300;border-color:var(--wn);font-weight:700;margin-left:auto;animation:puls 1.6s ease-in-out infinite}
+@keyframes puls{50%{box-shadow:0 0 0 5px rgba(251,191,36,.25)}}
+details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
+.log{max-height:200px;overflow:auto;font-size:13px;margin-top:6px}
+.log div{padding:3px 0;border-bottom:1px solid var(--l)}
+.log b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--b);margin-right:8px}
+
+/* Dialoge */
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
+.dlg>div{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 10px;color:var(--b)}
+.feld{margin-bottom:10px}.feld label{display:block;font-size:12px;color:var(--m);margin-bottom:3px}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Plan-Ansicht zum Abfotografieren (hell, groß, nur Rufnamen) */
+.foto{position:fixed;inset:0;background:#fff;color:#000;z-index:60;display:grid;place-items:center;padding:20px;overflow:auto;color-scheme:light}
+.foto>div{width:100%;max-width:620px}
+.foto h3{margin:0;font-size:28px}
+.foto .fk{border-bottom:4px solid #000;padding-bottom:8px;margin-bottom:6px}
+.foto .fk div{font-size:17px;margin-top:2px}
+.foto table{width:100%;border-collapse:collapse;font-size:26px}
+.foto td{padding:9px 8px;border-bottom:1px solid #bbb}
+.foto td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;width:1%;padding-right:26px}
+.foto td.em{font-weight:800}
+.foto tr.neu td{background:#fff1a8}
+.foto td.mk{font-size:15px;font-weight:700;text-align:right;width:1%}
+.foto .fz{font-size:15px;color:#333;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.foto button{background:#0a2a6b;color:#fff;border:0;font-size:15px;padding:9px 16px}
+
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#000;font-size:10.5pt}
+  header{position:static;background:#fff;color:#000;border-bottom:2px solid #000}
+  header input,header select{color:#000;border:0;background:none}
+  .noprint,button,.ib{display:none!important}
+  main{display:block;padding:0}
+  .card,.tile,.sw{background:#fff!important;border-color:#999;color:#000;break-inside:avoid;box-shadow:none}
+  .card h2,.emkopf h2,.sub{color:#000}
+  input,select,textarea{color:#000;background:#fff;border-color:#bbb}
+  .chip,.tag{background:#eee!important;color:#000!important;border-color:#bbb}
+  .plan tr.jetzt td{background:#e6e6e6}
+  .tiles{grid-template-columns:1fr 1fr}
+  button.ess{display:inline-block!important;background:#fff!important;color:#000!important;border:1px solid #999!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Innendienst-Planer</h1>
+  <input type="date" id="datum" title="Datum">
+  <select id="schicht" title="Dienst"></select>
+  <span class="uhr" id="uhr">--:--</span>
+  <button class="ib noprint" onclick="window.print()">Drucken</button>
+  <button class="ib noprint" onclick="neuerTag()">Neuer Tag</button>
+  <button class="ib noprint" onclick="einstellungen()" title="Einstellungen" aria-label="Einstellungen">⚙</button>
+</header>
+<input type="file" id="datei" accept=".pdf,.json,application/pdf,application/json" hidden>
+
+<main>
+  <section>
+    <div id="start"></div>
+    <div class="emkopf">
+      <h2>Einsatzmittel</h2>
+      <span class="k noprint" id="neuVorschau"></span>
+      <input class="noprint" id="neuNr" placeholder="Nummer" inputmode="numeric">
+      <button class="p noprint" onclick="fzNeu()">+ EM</button>
+    </div>
+    <div class="tiles" id="em"></div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2 id="objTitel">Objektschutz <span class="k" id="synInfo"></span></h2>
+      <div class="row noprint oeff">
+        <span class="k">Öffnung</span><input type="time" id="von"><span class="k">–</span><input type="time" id="bis">
+        <button class="p" onclick="planErstellen()" title="Plan automatisch vorschlagen, danach frei anpassen">Vorschlag</button>
+      </div>
+      <div id="plan"></div>
+      <div class="row noprint" style="margin-top:8px"><button class="klein" data-a="zeile">+ Zeile</button><span id="vert" style="display:contents"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Sonstiges und Anmerkungen</h2>
+      <textarea id="notiz" placeholder="Besondere Lagen, Absprachen, Hinweise für die Ablösung …"></textarea>
+    </div>
+
+    <div class="card noprint">
+      <details><summary>Verlauf</summary><div class="log" id="log"></div></details>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+/* Neutrale Version: In dieser Datei stehen keine dienstlichen Daten (keine Namen, Zeiten, Rufnamen, Objekte).
+   Alles wird unter ⚙ eingetragen oder aus einer Datei geladen und bleibt nur im Browser dieses Rechners. */
+const KEY = 'innendienst-planer-v3';
+const DIENST_NAMEN = ['Früh', 'Spät', 'Nacht'];
+const VORLAUF = 30;   // Innendienst kommt ca. 30 Min vor Schichtbeginn
+const MARKE = 'SIPLANER-DATEN:';   // Kennung der Ladedaten in PDF-Dateien
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const pad = n => String(n).padStart(2, '0');
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const minOf = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
+const tOf = m => pad(Math.floor(((m % 1440) + 1440) % 1440 / 60)) + ':' + pad(((m % 60) + 60) % 60);
+const spanne = (a, b) => a + ' – ' + b;
+const dauer = m => Math.floor(m / 60) + ':' + pad(m % 60) + ' Std';
+const heute = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+
+/* ---------- Einstellungen (nur lokal gespeichert) ---------- */
+const EIN = ['praefix', 'dienste', 'objekt', 'oeffnung', 'puffer', 'lapper', 'objLapper', 'teile', 'personal'];
+const einLeer = () => ({ praefix: '', dienste: { 'Früh': ['', ''], 'Spät': ['', ''], 'Nacht': ['', ''] }, objekt: '',
+  oeffnung: ['', ''], puffer: 30, lapper: [], objLapper: { nr: '', von: '', bis: '' }, teile: 'auto', personal: [] });
+const tagLeer = () => ({ datum: heute(), schicht: 'Früh', von: '', bis: '', fz: [], plan: [], planGezeigt: '', notiz: '', log: [] });
+const konfiguriert = () => DIENST_NAMEN.some(d => S.dienste[d] && S.dienste[d][0] && S.dienste[d][1]);
+
+let S, alt = null;
+try { alt = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+S = { ...einLeer(), ...tagLeer(), ...(alt || {}) };
+['lapperZeit', 'ist'].forEach(k => delete S[k]);   // Reste älterer Versionen
+if (!S.dienste || typeof S.dienste !== 'object') S.dienste = einLeer().dienste;
+if (!S.objLapper || typeof S.objLapper !== 'object') S.objLapper = einLeer().objLapper;
+if (!Array.isArray(S.lapper)) S.lapper = [];
+if (!Array.isArray(S.oeffnung)) S.oeffnung = ['', ''];
+
+/** Dienst nach Uhrzeit: Innendienst kommt VORLAUF Min vor Schichtbeginn */
+function dienstNachUhr() {
+  const d = new Date(), n = (d.getHours() * 60 + d.getMinutes() + VORLAUF) % 1440;
+  for (const k of DIENST_NAMEN) {
+    const [a, b] = S.dienste[k] || []; if (!a || !b) continue;
+    const A = minOf(a), B = minOf(b);
+    if (A < B ? n >= A && n < B : n >= A || n < B) return k;
+  }
+  return 'Früh';
+}
+S.datum = heute(); S.schicht = dienstNachUhr();   // beim Öffnen immer heute und Dienst nach Uhrzeit
+if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
+
+let speicherOk = true;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { if (speicherOk) { speicherOk = false; hinweis('Dieser Browser speichert nicht. Daten gehen beim Schließen verloren – bei Bedarf drucken.'); } }
+}
+function log(text) { S.log.unshift({ t: hm(new Date()), text }); S.log = S.log.slice(0, 200); }
+const byId = id => S.fz.find(f => f.id === id);
+const pfx = () => S.praefix || '';
+const objName = () => S.objekt || 'Objekt';
+
+/* Nummer ergänzen: mit Präfix 2-stellig → Präfix/Nummer, 4-stellig → 12/34 */
+function formatNr(v) {
+  const d = String(v).replace(/\D/g, '');
+  if (!d) return '';
+  if (d.length <= 2) return pfx() ? pfx() + '/' + d.padStart(2, '0') : d;
+  if (d.length === 4) return d.slice(0, 2) + '/' + d.slice(2);
+  return String(v).trim();
+}
+const istLapper = f => S.lapper.some(x => x && f.nr === formatNr(x));
+const istObjLapper = f => !!S.objLapper.nr && f.nr === formatNr(S.objLapper.nr);
+
+/* ---------- Objektschutz: Plan ---------- */
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const slotJetzt = () => { const n = nowMin(); return S.plan.find(p => n >= minOf(p.von) && n < minOf(p.bis)); };
+const gleichObjekt = f => { const n = nowMin(); return S.plan.find(p => p.fz === f.id && minOf(p.von) > n && minOf(p.von) - n <= 30); };
+const bewachung = () => S.von && S.bis ? [minOf(S.von) - (+S.puffer || 0), minOf(S.bis) + (+S.puffer || 0)] : null;
+const planName = p => p.fz && byId(p.fz) ? byId(p.fz).nr : (p.label || '–');
+const planSig = () => S.plan.map(p => p.von + '|' + p.bis + '|' + planName(p)).join(';');
+const planNeu = () => S.plan.length > 0 && planSig() !== S.planGezeigt;
+const amObjekt = f => { const s = slotJetzt(); return !!s && s.fz === f.id; };
+/** Bisher am Objekt gestanden laut Plan (bei Abweichung werden die Zeiten im Plan angepasst) */
+const gestanden = f => S.plan.filter(p => p.fz === f.id)
+  .reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), nowMin()) - minOf(p.von)), 0);
+/* Keine automatische Reihenfolge: Die Kacheln zeigen Schreiblage, Essen und Objekt – entschieden wird selbst. */
+const offen = f => f.schreib.filter(s => !s.done).length;
+
+/* ---------- Anzeige ---------- */
+function R(planBleibt) {
+  $('#uhr').textContent = hm(new Date());
+  $('#start').innerHTML = konfiguriert() ? '' : `<div class="card start noprint"><b>Noch keine Einstellungen auf diesem Rechner.</b>
+      <div class="k" style="margin:4px 0 8px">Einmal die Daten-Datei (PDF oder JSON) aus deinem Ordner laden – oder unter ⚙ von Hand eintragen. Die Daten bleiben nur in diesem Browser.</div>
+      <div class="row"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="einst">⚙ Einstellungen</button></div></div>`;
+  const besetzt = new Set(S.fz.flatMap(f => f.bes));
+  $('#em').innerHTML = S.fz.map(f => {
+    const g = gleichObjekt(f), am = amObjekt(f), o = offen(f), syn = gestanden(f);
+    return `<div class="tile">
+      <div class="t1">
+        <div class="nrbox"><span class="emnr">${esc(f.nr)}</span>${istLapper(f) ? '<span class="lap">Lapper</span>' : ''}
+          <div class="synz">${am ? `<span class="hint">jetzt ${esc(objName())}</span>` : g ? `<span class="hint">ab ${esc(g.von)} ${esc(objName())}</span>` : ''}
+          ${syn ? `<span class="tag gr" title="bisher am Objekt gestanden">${esc(objName())} ${dauer(syn)}</span>` : ''}</div></div>
+        <button class="ess ${f.gegessen ? 'ja' : ''}" data-a="essen" data-id="${f.id}" title="antippen zum Umschalten">${f.gegessen ? '✓ gegessen' : 'nicht gegessen'}</button>
+        <div class="cnt" title="Einsätze (optional)">Einsätze<button class="noprint" data-a="minus" data-id="${f.id}">−</button><b>${f.einsaetze}</b><button class="noprint" data-a="plus" data-id="${f.id}">+</button></div>
+        <button class="klein noprint" data-a="fzdel" data-id="${f.id}" title="Einsatzmittel entfernen">✕</button>
+      </div>
+      <div class="sw ${o ? 'voll' : ''}">
+        <div class="swk">Schreibarbeit <b>${o ? o + ' offen' : 'nichts offen'}</b>
+          <input class="noprint" placeholder="+ Schreibarbeit, Enter" data-a="sneu" data-id="${f.id}"></div>
+        ${f.schreib.length ? `<div class="chips">${f.schreib.map(s => `<span class="chip ${s.done ? 'done' : ''}"><label title="antippen: erledigt / offen"><input type="checkbox" hidden data-a="sdone" data-id="${f.id}" data-s="${s.id}" ${s.done ? 'checked' : ''}>${esc(s.t)}</label><button class="noprint" data-a="sdel" data-id="${f.id}" data-s="${s.id}" title="löschen">✕</button></span>`).join('')}</div>` : ''}
+      </div>
+      <div class="t2">
+        <div class="lbl">Besatzung</div><div class="chips">${f.bes.map(p => `<span class="chip">${esc(p)}<button class="noprint" data-a="besweg" data-id="${f.id}" data-n="${esc(p)}" title="entfernen">✕</button></span>`).join('')}
+          <select class="noprint" data-a="besneu" data-id="${f.id}" title="Besatzung hinzufügen"><option value="">+ Name</option>${S.personal.filter(p => !besetzt.has(p)).map(p => `<option>${esc(p)}</option>`).join('')}</select></div>
+      </div></div>`;
+  }).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`;
+
+  /* Objektschutz: Plan = Liste mit änderbaren Zeiten */
+  const jetzt = slotJetzt(), n0 = nowMin(), bw = bewachung();
+  if (planBleibt) document.querySelectorAll('.plan tr').forEach((tr, i) =>
+    tr.className = S.plan[i] === jetzt ? 'jetzt' : (S.plan[i] && minOf(S.plan[i].bis) <= n0 ? 'vorbei' : ''));
+  $('#objTitel').firstChild.textContent = 'Objektschutz ' + (S.objekt || '') + ' ';
+  $('#synInfo').textContent = bw ? `Bewachung ${spanne(tOf(bw[0]), tOf(bw[1]))}` : '';
+  const opts = p => (p.label && !p.fz ? `<option value="">${esc(p.label)}</option>` : '<option value="">– EM –</option>') +
+      S.fz.map(f => `<option value="${f.id}" ${f.id === p.fz ? 'selected' : ''}>${esc(f.nr)}</option>`).join('');
+  if (!planBleibt) S.plan.sort((a, b) => minOf(a.von) - minOf(b.von));
+  if (!planBleibt) $('#plan').innerHTML = S.plan.length
+    ? `<table class="plan"><tbody>${S.plan.map((p, i) => `<tr class="${jetzt === p ? 'jetzt' : (minOf(p.bis) <= n0 ? 'vorbei' : '')}">
+        <td><input type="time" data-a="pvon" data-i="${i}" value="${esc(p.von)}"></td><td class="st">–</td>
+        <td><input type="time" data-a="pbis" data-i="${i}" value="${esc(p.bis)}"></td>
+        <td><select data-a="slot" data-i="${i}">${opts(p)}</select></td>
+        <td class="noprint" style="width:1%"><button class="klein" data-a="pdel" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('')}</tbody></table>`
+    : '<div class="leer">Öffnungszeit prüfen und „Vorschlag“ drücken – danach Zeiten und EM frei anpassen.</div>';
+  $('#vert').innerHTML = planNeu() ? '<button class="neu noprint" data-a="zeigen">Neuer Plan – anzeigen</button>' : '';
+
+  $('#log').innerHTML = S.log.map(l => `<div><b>${esc(l.t)}</b>${esc(l.text)}</div>`).join('') || '<div class="leer">Noch nichts passiert.</div>';
+}
+
+/* ---------- Aktionen ---------- */
+function fzNeu() {
+  const nr = formatNr($('#neuNr').value); if (!nr) return $('#neuNr').focus();
+  if (S.fz.some(f => f.nr === nr)) return hinweis(nr + ' ist schon eingetragen.');
+  S.fz.push({ id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [] });
+  log(nr + ' eingetragen'); $('#neuNr').value = ''; $('#neuVorschau').textContent = '';
+  save(); R(); $('#neuNr').focus();
+}
+function planErstellen() {
+  S.von = $('#von').value; S.bis = $('#bis').value;
+  const [da0, db0] = S.dienste[S.schicht] || [];
+  if (!da0 || !db0) return hinweis(`Für den ${S.schicht}dienst sind keine Dienstzeiten eingetragen. Bitte unter ⚙ eintragen oder Daten laden.`);
+  const bw = bewachung(); if (!bw) return hinweis('Bitte zuerst die Öffnungszeit eintragen.');
+  const [bv, bb] = bw, da = minOf(da0), db = minOf(db0);
+  const start = Math.max(bv, da), ende = Math.min(bb, db <= da ? db + 1440 : db);
+  if (ende <= start) return hinweis(`Im ${S.schicht}dienst muss das Objekt nicht bewacht werden (Bewachung ${spanne(tOf(bv), tOf(bb))}).`);
+  // fester Block des Lappers am Objekt (kann in den nächsten Dienst hineinreichen)
+  const L = S.objLapper;
+  const bloecke = (L.nr && L.von && L.bis ? [{ a: Math.max(minOf(L.von), bv), b: Math.min(minOf(L.bis), bb), nr: formatNr(L.nr) }] : [])
+    .filter(x => x.b > x.a && x.b > start && x.a < ende);
+  let frei = [[start, ende]];
+  for (const x of bloecke) frei = frei.flatMap(([a, b]) => [[a, Math.min(b, x.a)], [Math.max(a, x.b), b]]).filter(([a, b]) => b > a);
+  const normal = S.fz.filter(f => !istObjLapper(f));
+  const gesamt = frei.reduce((s, [a, b]) => s + b - a, 0);
+  if (gesamt > 0 && !normal.length) return hinweis('Erst Einsatzmittel eintragen.');
+  const n = gesamt > 0 ? (S.teile === 'auto' ? Math.min(8, normal.length) : +S.teile) : 0;
+  const go = () => {
+    const plan = [], grenzen = Array.from({ length: n + 1 }, (_, i) => i === n ? gesamt : Math.round(gesamt * i / n / 5) * 5);
+    for (let i = 0; i < n; i++) {
+      let off = 0;
+      for (const [fa, fb] of frei) {
+        const s0 = Math.max(grenzen[i], off), s1 = Math.min(grenzen[i + 1], off + fb - fa);
+        if (s1 > s0) plan.push({ von: tOf(fa + s0 - off), bis: tOf(fa + s1 - off), fz: normal[i % normal.length].id });
+        off += fb - fa;
+      }
+    }
+    for (const x of bloecke) { const f = S.fz.find(f => f.nr === x.nr);
+      plan.push({ von: tOf(x.a), bis: tOf(x.b), fz: f ? f.id : '', label: x.nr + ' (Lapper)', lap: true }); }
+    plan.sort((x, y) => minOf(x.von) - minOf(y.von));
+    S.plan = plan; log(`Vorschlag ${S.schicht}: ${n} Abschnitte` + (bloecke.length ? ' + Lapper ' + bloecke[0].nr : ''));
+    save(); R();
+  };
+  S.plan.length ? frage('Neuen Vorschlag erstellen? Der jetzige Plan wird ersetzt.', go) : go();
+}
+function neuerTag() {
+  frage('Neuen Tag beginnen? Einsatzmittel, Plan, Anmerkungen und Verlauf werden geleert. Einstellungen bleiben.', () => {
+    const e = {}; EIN.forEach(k => e[k] = S[k]);
+    S = { ...einLeer(), ...tagLeer(), ...e }; S.schicht = dienstNachUhr(); [S.von, S.bis] = S.oeffnung;
+    kopf(); save(); R();
+  });
+}
+/** Große, helle Plan-Ansicht zum Abfotografieren – nur Rufnamen, keine Personennamen */
+function planZeigen() {
+  const altSig = new Set((S.planGezeigt || '').split(';')), erstmals = !S.planGezeigt;
+  const [y, m, d] = S.datum.split('-').map(Number);
+  const tag = new Date(y, m - 1, d).toLocaleDateString('de-DE', { weekday: 'short' });
+  const bw = bewachung();
+  const zeilen = S.plan.map(p => {
+    const neu = !erstmals && !altSig.has(p.von + '|' + p.bis + '|' + planName(p));
+    return `<tr class="${neu ? 'neu' : ''}"><td>${spanne(p.von, p.bis)}</td><td class="em">${esc(p.fz && byId(p.fz) ? byId(p.fz).nr : (p.label || '–').replace(' (Lapper)', ''))}${p.lap ? ' <span style="font-weight:400;font-size:17px">Lapper</span>' : ''}</td><td class="mk">${neu ? 'neu' : ''}</td></tr>`;
+  }).join('');
+  const el = document.createElement('div'); el.className = 'foto';
+  el.innerHTML = `<div><div class="fk"><h3>Objektschutz ${esc(S.objekt)}</h3>
+      <div>${S.schicht}dienst · ${tag} ${pad(d)}.${pad(m)}.${y} · Stand ${hm(new Date())}</div></div>
+    <table><tbody>${zeilen}</tbody></table>
+    <div class="fz"><span>${bw ? 'Bewachung ' + spanne(tOf(bw[0]), tOf(bw[1])) : ''}</span><button>Schließen</button></div></div>`;
+  el.querySelector('button').onclick = () => el.remove();
+  document.body.appendChild(el);
+  S.planGezeigt = planSig(); log('Plan angezeigt'); save(); R();
+}
+
+/* ---------- Laden und Sichern der Einstellungen ---------- */
+function ladenStarten() { const i = $('#datei'); i.value = ''; i.click(); }
+async function dateiLesen(file) {
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const txt = new TextDecoder('latin1').decode(buf);
+    const pos = txt.indexOf(MARKE);
+    let json;
+    if (pos >= 0) {   // PDF mit eingebetteten Ladedaten
+      const b64 = txt.slice(pos + MARKE.length).match(/^[A-Za-z0-9+/=]+/)[0];
+      json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+    } else json = new TextDecoder().decode(buf);
+    const o = JSON.parse(json), d = o.daten || o;
+    if (!EIN.some(k => k in d)) throw new Error('keine Einstellungen');
+    const teile = [d.personal && d.personal.length + ' Namen', d.dienste && 'Dienstzeiten', d.objekt && 'Objekt ' + d.objekt,
+                   d.praefix && 'Präfix ' + d.praefix, d.lapper && d.lapper.length && 'Lapper'].filter(Boolean).join(', ');
+    frage(`Einstellungen aus „${file.name}“ übernehmen? (${teile}) Die bisherigen Einstellungen auf diesem Rechner werden ersetzt.`, () => {
+      const leer = einLeer();
+      EIN.forEach(k => { if (d[k] !== undefined) S[k] = (k === 'dienste' || k === 'objLapper') ? { ...leer[k], ...d[k] } : d[k]; });
+      S.schicht = dienstNachUhr(); if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
+      log('Einstellungen geladen aus ' + file.name); kopf(); save(); R();
+      document.querySelectorAll('.dlg').forEach(x => x.remove());
+    });
+  } catch (e) {
+    hinweis('Diese Datei enthält keine lesbaren Planer-Daten. Bitte die Daten-PDF oder eine gesicherte JSON-Datei wählen (die PDF nicht mit einem anderen Programm neu speichern).');
+  }
+}
+function sichern() {
+  const daten = {}; EIN.forEach(k => daten[k] = S[k]);
+  const blob = new Blob([JSON.stringify({ typ: 'Innendienst-Planer Einstellungen', version: 1, stand: heute(), daten }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Innendienst-Planer Einstellungen.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#datei').addEventListener('change', e => { if (e.target.files[0]) dateiLesen(e.target.files[0]); });
+
+/* ---------- Dialoge ---------- */
+function dialog(html, onOpen) {
+  const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = `<div>${html}</div>`;
+  d.addEventListener('click', e => { if (e.target === d) d.remove(); });
+  document.body.appendChild(d); if (onOpen) onOpen(d); return d;
+}
+function hinweis(t) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button class="p">OK</button></div>`);
+  d.querySelector('button').onclick = () => d.remove(); }
+function frage(t, ok) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`);
+  const [nein, ja] = d.querySelectorAll('button'); nein.onclick = () => d.remove(); ja.onclick = () => { d.remove(); ok(); }; }
+function einstellungen() {
+  const zeit = (id, v) => `<input type="time" id="${id}" value="${esc(v || '')}">`;
+  dialog(`<h3>⚙ Einstellungen</h3>
+    <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern">Als Datei sichern</button></div>
+    <div class="feld"><label>Rufnamen-Präfix (31 → Präfix/31)</label><input id="eP" maxlength="2" inputmode="numeric" value="${esc(S.praefix)}"></div>
+    ${DIENST_NAMEN.map(k => `<div class="feld"><label>${k}dienst von – bis</label><div class="zwei">${zeit('eD' + k + '0', S.dienste[k][0])}${zeit('eD' + k + '1', S.dienste[k][1])}</div></div>`).join('')}
+    <div class="feld"><label>Objekt (Bezeichnung)</label><input id="eO" value="${esc(S.objekt)}"></div>
+    <div class="feld"><label>Übliche Öffnung des Objekts von – bis</label><div class="zwei">${zeit('eOe0', S.oeffnung[0])}${zeit('eOe1', S.oeffnung[1])}</div></div>
+    <div class="feld"><label>Bewachung vor und nach der Öffnung (Minuten)</label><input id="ePu" type="number" min="0" max="180" step="5" value="${esc(S.puffer)}"></div>
+    <div class="feld"><label>Lapper-Rufnamen (durch Komma getrennt)</label><input id="eL" value="${esc(S.lapper.join(', '))}"></div>
+    <div class="feld"><label>Lapper mit festem Block am Objekt: Rufname, von – bis</label><div class="zwei" style="grid-template-columns:1fr 1fr 1fr">
+      <input id="eLn" inputmode="numeric" value="${esc(S.objLapper.nr)}">${zeit('eLv', S.objLapper.von)}${zeit('eLb', S.objLapper.bis)}</div></div>
+    <div class="feld"><label>Objekt: übrige Zeit aufteilen in</label><select id="eT">
+      ${['auto', '2', '3', '4', '5', '6', '7', '8'].map(v => `<option value="${v}" ${String(S.teile) === v ? 'selected' : ''}>${v === 'auto' ? 'automatisch (je EM 1)' : v + ' Teile'}</option>`).join('')}</select></div>
+    <div class="feld"><label>Personal (ein Name pro Zeile)</label><textarea id="eN" style="min-height:200px">${esc(S.personal.join('\n'))}</textarea></div>
+    <div class="k" style="margin-bottom:10px">Alles hier bleibt nur im Browser dieses Rechners und wird nirgends hochgeladen.</div>
+    <div class="row" style="justify-content:flex-end"><button data-x="ab">Abbrechen</button><button class="p" data-x="sp">Speichern</button></div>`, d => {
+    const v = id => d.querySelector('#' + id).value.trim();
+    d.querySelector('[data-x=ab]').onclick = () => d.remove();
+    d.querySelector('[data-x=sp]').onclick = () => {
+      S.praefix = v('eP').replace(/\D/g, '').slice(0, 2);
+      DIENST_NAMEN.forEach(k => S.dienste[k] = [v('eD' + k + '0'), v('eD' + k + '1')]);
+      S.objekt = v('eO'); S.oeffnung = [v('eOe0'), v('eOe1')]; S.puffer = +v('ePu') || 0;
+      S.lapper = v('eL').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+      S.objLapper = { nr: v('eLn').replace(/\D/g, ''), von: v('eLv'), bis: v('eLb') };
+      S.teile = v('eT');
+      S.personal = d.querySelector('#eN').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
+      d.remove(); kopf(); save(); R();
+    };
+  });
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
+  const f = byId(b.dataset.id);
+  switch (b.dataset.a) {
+    case 'laden': return ladenStarten();
+    case 'sichern': return sichern();
+    case 'einst': return einstellungen();
+    case 'plus': f.einsaetze++; f.letzter = Date.now(); log(f.nr + ': Einsatz +1 (' + f.einsaetze + '. heute)'); break;
+    case 'minus': if (f.einsaetze > 0) { f.einsaetze--; log(f.nr + ': Einsatz −1'); } break;
+    case 'essen': f.gegessen = !f.gegessen; log(f.nr + (f.gegessen ? ' hat gegessen' : ': Essen zurückgenommen')); break;
+    case 'besweg': f.bes = f.bes.filter(n => n !== b.dataset.n); break;
+    case 'sdel': { const sw = f.schreib.find(s => s.id === b.dataset.s);
+      return frage(`Schreibarbeit „${sw.t}“ bei ${f.nr} löschen?`, () => {
+        f.schreib = f.schreib.filter(s => s !== sw); log(f.nr + ': Schreibarbeit gelöscht: ' + sw.t); save(); R(); }); }
+    case 'zeigen': return planZeigen();
+    case 'zeile': {
+      const l = S.plan[S.plan.length - 1], bw = bewachung();
+      const v = l ? minOf(l.bis) : Math.max(bw ? bw[0] : 0, Math.ceil(nowMin() / 15) * 15);
+      S.plan.push({ von: tOf(v), bis: tOf(Math.min(v + 60, 1439)), fz: '' }); break; }
+    case 'pdel': { const i = +b.dataset.i, p = S.plan[i];
+      return frage(`Zeile ${spanne(p.von, p.bis)} ${planName(p)} löschen?`, () => { S.plan.splice(i, 1); save(); R(); }); }
+    case 'fzdel': return frage(f.nr + ' entfernen?', () => {
+      S.fz = S.fz.filter(x => x !== f); S.plan.forEach(p => { if (p.fz === f.id) p.fz = ''; }); log(f.nr + ' entfernt'); save(); R(); });
+    default: return;
+  }
+  save(); R();
+});
+document.addEventListener('change', e => {
+  const el = e.target, f = byId(el.dataset.id);
+  if (el.dataset.a === 'besneu' && el.value) f.bes.push(el.value);
+  else if (el.dataset.a === 'sdone') { const s = f.schreib.find(x => x.id === el.dataset.s); s.done = el.checked; if (el.checked) log(f.nr + ' hat geschrieben: ' + s.t); }
+  else if (el.dataset.a === 'slot') { S.plan[+el.dataset.i].fz = el.value; }
+  else if ((el.dataset.a === 'pvon' || el.dataset.a === 'pbis') && el.value) {
+    // Zeit ändern; die angrenzende Zeile rückt mit, wenn sie direkt anschloss
+    const i = +el.dataset.i, p = S.plan[i], k = el.dataset.a === 'pvon' ? 'von' : 'bis', alt = p[k];
+    p[k] = el.value;
+    const nb = k === 'bis' ? S.plan[i + 1] : S.plan[i - 1], nk = k === 'bis' ? 'von' : 'bis';
+    if (nb && nb[nk] === alt) {
+      nb[nk] = el.value;
+      const ne = document.querySelector(`[data-a="p${nk}"][data-i="${k === 'bis' ? i + 1 : i - 1}"]`); if (ne) ne.value = el.value;
+    }
+    save(); R(true); return;   // Tabelle nicht neu aufbauen, sonst springt der Cursor beim Tippen raus
+  }
+  else return;
+  save(); R();
+});
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (e.key === 'Enter' && el.dataset && el.dataset.a === 'sneu' && el.value.trim()) {
+    const f = byId(el.dataset.id); f.schreib.push({ id: uid(), t: el.value.trim(), done: false });
+    log(f.nr + ' muss schreiben: ' + el.value.trim()); save(); R();
+    const neu = document.querySelector(`[data-a="sneu"][data-id="${f.id}"]`); if (neu) neu.focus();
+  }
+  if (e.key === 'Enter' && el.id === 'neuNr') fzNeu();
+  if (e.key === 'Escape') document.querySelectorAll('.foto,.dlg').forEach(x => x.remove());
+});
+$('#neuNr').addEventListener('input', e => { const v = formatNr(e.target.value); $('#neuVorschau').textContent = v ? '→ ' + v : ''; });
+
+function kopf() {
+  $('#schicht').innerHTML = DIENST_NAMEN.map(k => { const [a, b] = S.dienste[k] || [];
+    return `<option value="${k}">${k}${a && b ? ' ' + spanne(a, b) : ''}</option>`; }).join('');
+  $('#datum').value = S.datum; $('#schicht').value = S.schicht;
+  $('#von').value = S.von; $('#bis').value = S.bis; $('#notiz').value = S.notiz;
+}
+$('#datum').addEventListener('change', e => { S.datum = e.target.value; save(); });
+$('#schicht').addEventListener('change', e => { S.schicht = e.target.value; save(); R(); });
+['von', 'bis'].forEach(k => $('#' + k).addEventListener('change', e => { S[k] = e.target.value; save(); R(); }));
+$('#notiz').addEventListener('input', e => { S.notiz = e.target.value; save(); });
+
+Object.assign(window, { fzNeu, planErstellen, neuerTag, einstellungen });
+kopf(); save(); R();
+setInterval(() => { if (!document.querySelector('input:focus,select:focus,textarea:focus,.dlg')) R(); else $('#uhr').textContent = hm(new Date()); }, 30000);
+}
+</script>
+</body>
+</html>
