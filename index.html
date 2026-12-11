@@ -757,7 +757,7 @@ function smDrucken() {
   const z = smZeilen();
   if (!z.length) return hinweis('Noch keine Angaben für die Stärkemeldung.');
   $('#smDruck').innerHTML = `<div class="kopf"><div class="titel">Stärkemeldung des <b>${datumDE()}</b>${S.dienststelle ? `, <span>${esc(S.dienststelle)}</span>` : ''}</div></div>
-    <div class="st">${staerke(z)}</div>
+    <div class="st">Stärke ${staerke(z)}</div>
     <table><tbody>${z.map(r => `<tr><td class="l">${esc(r.label)}</td><td class="r">${r.p.map((p, i) =>
       `<div class="e">${i + 1} ${esc(p.n)}<span class="z">${esc(p.z)}</span>${p.nz ? `<span class="nz">${esc(p.nz)}</span>` : ''}</div>`).join('')}</td></tr>`).join('')}</tbody></table>`;
   const titel = document.title; document.title = `Stärkemeldung ${datumDE()}`;
