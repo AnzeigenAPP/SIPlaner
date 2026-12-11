@@ -147,8 +147,23 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 .checkl .cz .cweg{flex:none;border-radius:99px;padding:4px 9px;font-size:12px;color:var(--m);background:transparent;border-color:transparent}
 .checkl .cz:hover .cweg{border-color:var(--l)}
 .checkl input{border-radius:99px;padding:8px 14px;font-size:14px;margin-top:2px}
-.checkl button.spaet{border-color:#f87171;color:#fecaca;background:rgba(248,113,113,.16)}
-.checkl button.spaet .hk{border-color:#f87171;background:#ef4444;color:#fff;font-weight:800}
+.checkl button.spaet{border-color:var(--wn);color:#fde68a;background:rgba(251,191,36,.18);font-weight:700}
+.checkl button.spaet .hk{border-color:var(--wn);background:var(--wn);color:#1a1300;font-weight:800}
+/* wichtige Popups gelb */
+.dlg.wichtig>div{background:var(--wn);color:#1a1300;border-color:#f59e0b;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.dlg.wichtig h3{color:#1a1300}
+.dlg.wichtig button{background:rgba(0,0,0,.1);color:#1a1300;border-color:rgba(0,0,0,.3)}
+.dlg.wichtig button.p{background:#1a1300;color:var(--wn);border-color:#1a1300}
+/* Dienstwechsel und Übernahme */
+.wechsel{border-color:var(--wn);background:rgba(251,191,36,.12)}
+.wechsel b{color:var(--wn)}
+.tile.alt{border-left-color:var(--wn);opacity:.92}
+.ueber{display:flex;align-items:center;gap:10px;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.5);border-radius:9px;padding:6px 10px;margin-bottom:8px;font-size:13.5px;color:#fde68a}
+.ueber button{margin-left:auto;background:var(--wn);color:#1a1300;border-color:var(--wn);font-weight:700}
+/* weitere Einsatzmittel (z. B. DGL-Wagen) unten zum Ausklappen */
+details.weitere{margin-top:12px;border:1px dashed var(--l);border-radius:12px;padding:8px 12px}
+details.weitere>summary{color:var(--m);font-weight:600;font-size:14px}
+details.weitere .tiles{margin-top:10px}
 .schnell{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 10px}
 .schnell button{border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
 
@@ -312,7 +327,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '11.12.2026 · 13:00';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '11.12.2026 · 18:00';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -407,10 +422,11 @@ const telVon = name => { const e = personZu(name); return e ? normTel(personTelR
 const istDienstgrad = w => /^[A-ZÄÖÜ]{1,5}(in)?$/.test(w) && w.length > 1;
 /** Anzeige „Runge, PK“ (gespeichert bleibt „Runge PK“) */
 const anzeigeName = n => String(n).replace(/\s+(\S+)$/, (m, g) => istDienstgrad(g) ? ', ' + g : m);
+const intern = n => String(n || '').trim().replace(/,\s*(\S+)$/, (m, g) => istDienstgrad(g) ? ' ' + g : m);
 const PERS = '<svg class="pers" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3.3" fill="currentColor"/><path d="M1.5 15.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z" fill="currentColor"/></svg>';
 const nachname = n => { const w = n.trim().split(/\s+/); return w.length > 1 && istDienstgrad(w[w.length - 1]) ? w.slice(0, -1).join(' ') : n.trim(); };
 /** Name für die Stärkemeldung: „Nachname, Vorname“ */
-const smName = n => { const e = personZu(n), v = e ? personVorname(e) : ''; return v ? `${nachname(n)}, ${v}` : n; };
+const smName = n => { const e = personZu(n), v = e ? personVorname(e) : ''; return v ? `${nachname(n)}, ${v}` : anzeigeName(n); };
 
 /* Lapper: allein der Rufname bestimmt, wer Lapper ist */
 const lapperVon = f => S.lapperListe.find(l => l.nr && formatNr(l.nr) === f.nr);
@@ -434,19 +450,20 @@ const planSig = () => S.plan.map(p => p.von + '|' + p.bis + '|' + planName(p)).j
 const planNeu = () => S.plan.length > 0 && planSig() !== S.planGezeigt;
 const amObjekt = f => { const s = slotJetzt(); return !!s && s.fz === f.id; };
 /** Bisher am Objekt gestanden laut Plan (Abweichungen werden im Plan angepasst) */
-const gestanden = f => S.plan.filter(p => p.fz === f.id)
-  .reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), nowMin()) - minOf(p.von)), 0);
+const gestanden = f => S.plan.filter(p => p.fz === f.id)   // seit der Übernahme dieser Besatzung
+  .reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), nowMin()) - Math.max(minOf(p.von), f.seit || 0)), 0);
 const offen = f => f.schreib.filter(s => !s.done).length;
 
 /* ---------- Namensauswahl ---------- */
-let wahlFz = null, wahlText = '';
+let wahlFz = null, wahlText = '', weitereOffen = false;
 const besetztSet = () => new Set(S.fz.flatMap(f => f.bes));
 const freieNamen = () => { const b = besetztSet(), ab = abwesend(); return S.personal.map(personName).filter(n => !b.has(n) && !ab.has(n)); };
 /** Schnellauswahl: erster passender Name (Anfang vor Teilwort), Abwesende ausgenommen */
 function ersterTreffer(t) {
-  t = String(t || '').trim().toLowerCase(); if (!t) return '';
+  t = intern(t).toLowerCase(); if (!t) return '';
   const ab = abwesend(), namen = S.personal.map(personName).filter(n => !ab.has(n));
-  return namen.find(n => n.toLowerCase() === t) || namen.find(n => n.toLowerCase().startsWith(t)) || namen.find(n => n.toLowerCase().includes(t)) || '';
+  const lc = n => [n.toLowerCase(), anzeigeName(n).toLowerCase()];
+  return namen.find(n => lc(n).includes(t)) || namen.find(n => lc(n).some(x => x.startsWith(t))) || namen.find(n => lc(n).some(x => x.includes(t))) || '';
 }
 const treffer = () => { const t = wahlText.trim().toLowerCase(); return freieNamen().filter(n => !t || n.toLowerCase().includes(t)); };
 function bListe(f) {
@@ -457,7 +474,7 @@ function bListe(f) {
     '<span class="k">Keine Namen mehr frei – Namen eintippen und Enter drücken.</span>';
 }
 function besHinzu(f, name) {
-  name = String(name || '').trim(); if (!name) return;
+  name = intern(name); if (!name) return;
   if (besetztSet().has(name)) return hinweis(name + ' ist schon eingeteilt.');
   f.bes.push(name); wahlText = '';
   if (f.bes.length >= 2) wahlFz = null;
@@ -473,14 +490,24 @@ function R(planBleibt) {
       <div class="row"><button class="p" data-a="laden">Daten-PDF neu laden</button></div></div>` : '') : `<div class="card start noprint"><b>Noch keine Einstellungen auf diesem Rechner.</b>
       <div class="k" style="margin:4px 0 8px">Einmal die Daten-Datei (PDF oder JSON) aus deinem Ordner laden – oder unter ⚙ von Hand eintragen. Die Daten bleiben nur in diesem Browser.</div>
       <div class="row"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="einst">⚙ Einstellungen</button></div></div>`;
-  $('#pliste').innerHTML = S.personal.map(p => `<option value="${esc(personName(p))}">`).join('');
+  $('#pliste').innerHTML = S.personal.map(p => `<option value="${esc(anzeigeName(personName(p)))}">`).join('');
+  // nur 35/37/39 sind Lapper: Lapper-Zeilen mit anderem EM sind normale Zeilen
+  S.plan.forEach(p => { if (p.lap && p.fz && byId(p.fz) && !istObjLapper(byId(p.fz))) { delete p.lap; delete p.label; } });
   const sorted = S.fz.slice().sort(kachelSort);
-  $('#schnell').innerHTML = S.emSchnell.map(formatNr).filter(nr => nr && !S.fz.some(f => f.nr === nr))
-    .map(nr => `<button data-a="schnell" data-nr="${esc(nr)}" title="Einsatzmittel hinzufügen">+ ${esc(nr)}</button>`).join('');
-  $('#em').innerHTML = sorted.map(f => {
+  const schnellKnopf = nr => `<button data-a="schnell" data-nr="${esc(nr)}" title="Einsatzmittel hinzufügen">+ ${esc(nr)}</button>`;
+  const fehlend = S.emSchnell.map(formatNr).filter(nr => nr && !S.fz.some(f => f.nr === nr)), istNie = nr => S.nieObjekt.some(x => formatNr(x) === nr);
+  $('#schnell').innerHTML = fehlend.filter(nr => !istNie(nr)).map(schnellKnopf).join('');
+  // Dienstwechsel: Einsatzmittel aus dem vorigen Dienst bleiben stehen, bis „Übernahme“ gedrückt wird
+  const altFz = S.fz.filter(f => f.schicht && f.schicht !== S.schicht);
+  if (altFz.length) $('#start').innerHTML += `<div class="card wechsel noprint">🔁 <b>${esc(S.schicht)}dienst</b> – die Einsatzmittel aus dem ${esc(altFz[0].schicht)}dienst stehen noch da.
+    Bei der Übergabe am jeweiligen Einsatzmittel „Übernahme“ drücken und die neue Besatzung eintragen.
+    <div class="row" style="margin-top:8px"><button class="p" data-a="alleueber">Alle übernehmen</button></div></div>`;
+  const kachel = f => {
     const g = naechsterSlot(f), am = amObjekt(f), o = offen(f), syn = gestanden(f);
     const inMin = g ? minOf(g.von) - nowMin() : 0;
-    return `<div class="tile">
+    const alt = f.schicht && f.schicht !== S.schicht;
+    return `<div class="tile ${alt ? 'alt' : ''}">
+      ${alt ? `<div class="ueber noprint">Besatzung aus dem ${esc(f.schicht)}dienst<button data-a="uebernahme" data-id="${f.id}">🔁 Übernahme</button></div>` : ''}
       <div class="t1">
         <div class="nrbox">${VAN}<span class="emnr">${esc(f.nr)}</span>${istLapper(f) ? `<span class="lap">${esc(lapArt(lapperVon(f)))}</span>` : ''}
           <div class="synz">${am ? `<span class="hint">🏠 jetzt ${esc(objName())}</span>` : g ? `<span class="hint">🏠 ${esc(objName())} in ${inMin} Min</span>` : ''}
@@ -500,7 +527,12 @@ function R(planBleibt) {
         ${wahlFz === f.id ? `<div class="bwahl noprint"><input data-a="bsuch" data-id="${f.id}" value="${esc(wahlText)}" placeholder="Name suchen oder frei eintippen, dann Enter" autocomplete="off">
           <div class="bliste" id="bliste">${bListe(f)}</div></div>` : ''}
       </div></div>`;
-  }).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`;
+  };
+  const haupt = sorted.filter(f => !nieAmObjekt(f)), neben = sorted.filter(f => nieAmObjekt(f)), nebenFehlt = fehlend.filter(istNie);
+  $('#em').innerHTML = (haupt.map(kachel).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`) +
+    (neben.length || nebenFehlt.length ? `<details class="weitere" ${weitereOffen ? 'open' : ''}><summary>Weitere Einsatzmittel: ${esc([...neben.map(f => f.nr), ...nebenFehlt].join(', '))}</summary>
+      ${nebenFehlt.length ? `<div class="schnell" style="margin:10px 0 0">${nebenFehlt.map(schnellKnopf).join('')}</div>` : ''}
+      <div class="tiles">${neben.map(kachel).join('')}</div></details>` : '');
 
   /* Objektschutz */
   const jetzt = slotJetzt(), n0 = nowMin(), bw = bewachung();
@@ -549,7 +581,7 @@ function R(planBleibt) {
 function fzNeu(direkt) {
   const nr = formatNr(direkt || $('#neuNr').value); if (!nr) return $('#neuNr').focus();
   if (S.fz.some(f => f.nr === nr)) return hinweis(nr + ' ist schon eingetragen.');
-  const f = { id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [] };
+  const f = { id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [], schicht: S.schicht };
   S.fz.push(f); if (nieAmObjekt(f)) S.synAus.push(f.id);
   log(nr + ' eingetragen'); $('#neuNr').value = ''; $('#neuVorschau').textContent = '';
   save(); R(); if (!direkt) $('#neuNr').focus();
@@ -602,7 +634,7 @@ function planErstellen() {
   if (frei.length && !ems.length) return hinweis('Erst Einsatzmittel eintragen bzw. für das Objekt einplanen.');
   let anteile = null;
   if (laeuft && ems.length) {
-    const stand = f => S.plan.filter(p => p.fz === f.id).reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), T) - minOf(p.von)), 0);
+    const stand = f => S.plan.filter(p => p.fz === f.id).reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), T) - Math.max(minOf(p.von), b.start, f.seit || 0)), 0);
     const rest = frei.reduce((s, [a, c]) => s + c - a, 0);
     const ziel = l => (l.reduce((s, f) => s + stand(f), 0) + rest) / l.length;
     for (;;) { const z = ziel(ems), raus = ems.filter(f => z - stand(f) < MIN_ABSCHNITT);
@@ -638,6 +670,21 @@ function frueherZu() {
     S.plan = S.plan.filter(p => minOf(p.von) < m).map(p => minOf(p.bis) > m ? { ...p, bis: t } : p);
     log(`${objName()} heute beendet um ${t}`); d.remove(); save(); R();
   });
+}
+/** Übernahme: alte Besatzung, Einsätze, gegessen und Schreibarbeit gehören zum alten Dienst (stehen im Verlauf) */
+function uebernahme(f) {
+  log(`${f.nr}: Übernahme ${S.schicht}dienst – vorher ${f.bes.join(', ') || 'ohne Besatzung'}, ${f.einsaetze} Einsätze, ${offen(f)} Schreibarbeit offen`);
+  Object.assign(f, { bes: [], einsaetze: 0, gegessen: false, schreib: [], schicht: S.schicht, seit: nowMin() });
+}
+/** Dienst gewechselt: Hinweis, Einsatzmittel bleiben bis zur Übernahme stehen */
+function dienstwechsel() {
+  const alt = S.fz.filter(f => f.schicht && f.schicht !== S.schicht);
+  if (!alt.length) return;
+  const d = dialog(`<h3>🔁 ${esc(S.schicht)}dienst</h3><p style="margin-top:0">Die Einsatzmittel aus dem ${esc(alt[0].schicht)}dienst (${esc(alt.map(f => f.nr).join(', '))}) bleiben stehen.
+    Bei der Übergabe am jeweiligen Einsatzmittel „Übernahme“ drücken und die neue Besatzung eintragen.</p>
+    <div class="row" style="justify-content:flex-end"><button data-x="spaeter">Einzeln übernehmen</button><button class="p" data-x="alle">Alle übernehmen</button></div>`, null, true);
+  d.addEventListener('click', e => { const x = e.target.dataset && e.target.dataset.x; if (!x) return;
+    if (x === 'alle') alt.forEach(uebernahme); d.remove(); save(); R(); });
 }
 function neuerTag() {
   frage('Neuen Tag beginnen? Einsatzmittel, Plan, Anmerkungen und Verlauf werden geleert. Einstellungen bleiben.', () => {
@@ -707,7 +754,7 @@ function erinnerung() {
 function faelligPopup(c) {
   S.toastWeg.push(c.key); save();   // nur einmal anzeigen, rot bleibt es in der Checkliste
   const d = dialog(`<h3>⏰ ${esc(c.zeit)} – noch offen</h3><p style="font-size:18px;margin:0 0 14px">${esc(c.t)}</p>
-    <div class="row" style="justify-content:flex-end">${/plan/i.test(c.t) && S.plan.length ? '<button data-x="plan">Plan anzeigen</button>' : ''}<button data-x="spaeter">Später</button><button class="p" data-x="ok">Erledigt ✓</button></div>`);
+    <div class="row" style="justify-content:flex-end">${/plan/i.test(c.t) && S.plan.length ? '<button data-x="plan">Plan anzeigen</button>' : ''}<button data-x="spaeter">Später</button><button class="p" data-x="ok">Erledigt ✓</button></div>`, null, true);
   d.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.x; if (!k) return;
     if (k === 'ok') { S.check[ckKey(c.t)] = hm(new Date()); log(c.t + ' ✓'); }
     d.remove(); save(); R(); if (k === 'plan') planZeigen(); });
@@ -794,16 +841,19 @@ function smStand() {
 /** Zeilen der Meldung: Bezeichnung, Rufname, Personen mit Zeiten (Praktikant beim Wagen), Abwesende am Ende */
 function smZeilen() {
   const sm = smStand(), z = [], tz = t => `${t[0] || '?'}-${t[1] || '?'}`;
-  const zeile = (label, namen, zeit, mehr = {}) => { namen = namen.map(n => String(n || '').trim()).filter(Boolean);
-    const pr = String(mehr.nr && sm.prak[mehr.nr] || '').trim();
-    if (!namen.length && !pr) return;
-    z.push({ label, roh: namen, p: [...namen.map(n => ({ n: smName(n), z: tz(zeit) })), ...(pr ? [{ n: smName(pr), z: tz(zeit), nz: 'Prak' }] : [])], ...mehr }); };
+  // Name 3: steht die Person in der Personalliste, fährt sie normal mit (zählt), sonst Praktikant/in (zählt nicht)
+  const zeile = (label, namen, zeit, mehr = {}) => { namen = namen.map(intern).filter(Boolean);
+    const n3 = intern(mehr.n3 !== undefined ? mehr.n3 : (mehr.k3 ? sm.prak[mehr.k3] : '')), prak = n3 && !personZu(n3);
+    if (n3 && !prak && !namen.includes(n3)) namen.push(n3);
+    if (!namen.length && !n3) return;
+    const { k3, n3: _n, ...rest } = mehr;
+    z.push({ label, roh: namen, p: [...namen.map(n => ({ n: smName(n), z: tz(zeit) })), ...(prak ? [{ n: smName(n3), z: tz(zeit), nz: 'Prak' }] : [])], ...rest }); };
   S.funktionen.forEach(fk => zeile(smLabel(fk.bez), [sm.fn[fk.k].name], sm.fn[fk.k].zeit, { f: !!fk.fuehrung, nr: fk.wagen ? formatNr(fk.wagen) : '' }));
-  emListe().forEach(e => zeile(smLabel(emLabel(e.n)), e.f ? e.f.bes : [], sm.em[e.n].zeit, { nr: e.nr }));
+  emListe().forEach(e => zeile(smLabel(emLabel(e.n)), e.f ? e.f.bes : [], sm.em[e.n].zeit, { nr: e.nr, k3: e.nr }));
   S.lapperListe.forEach(l => { const v = sm.lap[l.nr], nr = lapNr(l), f = S.fz.find(x => x.nr === nr);
-    zeile(smLabel(l.bez || 'Lap', l.dienst), lapImDienst(l) ? (f ? f.bes : []) : [v.n1, v.n2], v.zeit, { nr: lapImDienst(l) ? nr : '' }); });
-  extraWagen().forEach(f => zeile(smLabel(sm.extra[f.id].bez.trim() || f.nr), f.bes, sm.extra[f.id].zeit, { zusatz: true, nr: f.nr }));
-  if (sm.zusatzJa) sm.zusatz.forEach(w => { if (w.bez.trim()) zeile(smLabel(w.bez.trim()), [w.n1, w.n2], w.zeit, { zusatz: true }); });
+    zeile(smLabel(l.bez || 'Lap', l.dienst), lapImDienst(l) ? (f ? f.bes : []) : [v.n1, v.n2], v.zeit, { nr: lapImDienst(l) ? nr : '', k3: lapImDienst(l) ? nr : 'lap:' + l.nr }); });
+  extraWagen().forEach(f => zeile(smLabel(sm.extra[f.id].bez.trim() || 'SA'), f.bes, sm.extra[f.id].zeit, { zusatz: true, nr: f.nr, k3: f.nr }));
+  if (sm.zusatzJa) sm.zusatz.forEach(w => zeile(smLabel(w.bez.trim() || 'SA'), [w.n1, w.n2], w.zeit, { zusatz: true, n3: w.n3 || '' }));
   z.sort((a, b) => a.label.localeCompare(b.label, 'de'));
   abwKategorien().forEach(k => { const n = sm.abw[k] || []; if (n.length) z.push({ label: k, abw: true, roh: n, p: n.map(x => ({ n: smName(x) })) }); });
   return z;
@@ -825,10 +875,10 @@ function smStaerkeText() {
 }
 /** Namen aus der Meldung in die Kachel schreiben (Kachel wird bei Bedarf angelegt) */
 function wagenBesetzen(nr, box) {
-  const werte = [...box.querySelectorAll(`[data-wagen="${nr}"]`)].map(x => x.value.trim());
+  const werte = [...box.querySelectorAll(`[data-wagen="${nr}"]`)].map(x => intern(x.value));
   let f = S.fz.find(x => x.nr === nr);
   if (!f) { if (!werte.some(Boolean)) return;
-    f = { id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [] }; S.fz.push(f);
+    f = { id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [], schicht: S.schicht }; S.fz.push(f);
     if (nieAmObjekt(f)) S.synAus.push(f.id); log(nr + ' eingetragen (Stärkemeldung)'); }
   f.bes = werte.filter(Boolean).concat(f.bes.slice(2));
   save(); R();
@@ -838,8 +888,8 @@ function staerkeZeigen() {
   if (smBaut) return;
   const sm = smStand(); save();
   const ez = (pfad, t) => `<input type="time" tabindex="-1" data-sm="${pfad}.0" value="${esc(t[0])}"><input type="time" tabindex="-1" data-sm="${pfad}.1" value="${esc(t[1])}">`;
-  const nm = (attr, wert, ph) => `<input class="nm qs" list="pliste" placeholder="${ph || 'Name'}" ${attr} value="${esc(wert || '')}" autocomplete="off">`;
-  const prak = nr => nr ? `<input class="nm prak" tabindex="-1" placeholder="+ Prak" data-prak="${esc(nr)}" value="${esc(sm.prak[nr] || '')}" title="Praktikant/in auf diesem Wagen (zählt nicht zur Stärke)">` : '<span></span>';
+  const nm = (attr, wert, ph) => `<input class="nm qs" list="pliste" placeholder="${ph || 'Name'}" ${attr} value="${esc(anzeigeName(wert || ''))}" autocomplete="off">`;
+  const prak = key => `<input class="nm qs n3" list="pliste" placeholder="Name 3" data-n3="${esc(key)}" value="${esc(anzeigeName(sm.prak[key] || ''))}" autocomplete="off" title="Dritte Person – zählt zur Stärke, wenn sie in der Personalliste steht, sonst als Praktikant/in">`;
   const rn = (key, nr) => `<input class="rn" tabindex="-1" list="rnliste" data-rn="${esc(key)}" value="${esc(nr)}" title="Rufname ändern (z. B. anderer Wagen bei Defekt)">`;
   const wagenNamen = (nr, f) => nm(`data-wagen="${esc(nr)}"`, f && f.bes[0], 'Name 1') + nm(`data-wagen="${esc(nr)}"`, f && f.bes[1], 'Name 2');
   const rufe = [...new Set([...S.emSchnell.map(formatNr), ...S.fz.map(f => f.nr)].filter(Boolean))];
@@ -861,17 +911,18 @@ function staerkeZeigen() {
     <h4>Lapper</h4>
     ${S.lapperListe.map(l => { const v = sm.lap[l.nr], nr = lapNr(l), f = S.fz.find(x => x.nr === nr);
       return `<div class="z wagen"><div class="lb">${esc(l.bez || 'Lap')}${lapImDienst(l) ? rn('lap:' + l.nr, nr) : `<small>${esc(formatNr(l.nr))} · ${esc(l.dienst || '')}</small>`}</div>
-        ${lapImDienst(l) ? wagenNamen(nr, f) + prak(nr) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, 'Name 1') + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, 'Name 2') + '<span></span>'}
+        ${lapImDienst(l) ? wagenNamen(nr, f) + prak(nr) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, 'Name 1') + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, 'Name 2') + prak('lap:' + l.nr)}
         ${ez('lap.' + l.nr + '.zeit', v.zeit)}</div>`; }).join('') || '<div class="k">Keine Lapper unter ⚙ eingetragen.</div>'}
-    <h4>Zusatzwagen (Überstärke)</h4>
-    ${extraWagen().map(f => `<div class="z wagen"><input tabindex="-1" placeholder="Bez. (${esc(f.nr)})" data-sm="extra.${f.id}.bez" value="${esc(sm.extra[f.id].bez)}">
+    <h4>SA – Zusatzwagen (Überstärke)</h4>
+    ${extraWagen().map(f => `<div class="z wagen"><div class="lb"><input tabindex="-1" placeholder="SA" data-sm="extra.${f.id}.bez" value="${esc(sm.extra[f.id].bez)}"><small>${esc(f.nr)}</small></div>
       ${wagenNamen(f.nr, f)}${prak(f.nr)}${ez('extra.' + f.id + '.zeit', sm.extra[f.id].zeit)}</div>`).join('')}
     <div class="jn"><button tabindex="-1" data-x="zj0" class="${sm.zusatzJa ? '' : 'an'}">Nein</button><button tabindex="-1" data-x="zj1" class="${sm.zusatzJa ? 'an' : ''}">Ja</button></div>
-    ${sm.zusatzJa ? sm.zusatz.map((w, i) => `<div class="z wagen" style="margin-top:6px"><input tabindex="-1" placeholder="z. B. F4" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
-      ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}<span></span>${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '<button class="klein" tabindex="-1" data-x="zusatzneu" style="margin-top:4px">+ weiterer Zusatzwagen</button>' : ''}
+    ${sm.zusatzJa ? sm.zusatz.map((w, i) => `<div class="z wagen" style="margin-top:6px"><input tabindex="-1" placeholder="SA" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
+      ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}${nm(`data-sm="zusatz.${i}.n3"`, w.n3, 'Name 3')}${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '<button class="klein" tabindex="-1" data-x="zusatzneu" style="margin-top:4px">+ weiterer SA-Wagen</button>' : ''}
     </section></div>
     <div class="fuss"><span class="staerke" id="smSt">Stärke ${st.text}${st.delta ? `<small>${st.delta}</small>` : ''}</span>
-      <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF herunterladen</button>
+      <button data-x="zu">Schließen</button><button data-x="einlesen" title="Stärkemeldung oder Plan als PDF einlesen – die Angaben werden übernommen">📄 PDF einlesen</button><input type="file" id="smDatei" accept=".pdf,application/pdf" hidden>
+      <button class="p" data-x="pdf">PDF herunterladen</button>
       ${teilenMoeglich() ? '<button data-x="teilen" title="PDF über Windows teilen – Outlook auswählen, die PDF hängt dann direkt an einer neuen Mail">📎 Teilen → Outlook</button>' : ''}
       <button class="g" data-x="mail" title="Erstellt die PDF und eine Outlook-Mail an die Leitstelle mit der PDF im Anhang">📧 Outlook öffnen (mit PDF)</button></div></div>`;
   const vorhanden = document.querySelector('.ovl .sm');
@@ -889,12 +940,9 @@ function staerkeZeigen() {
       const neu = o.querySelector(`[data-abw="${CSS.escape(k)}"]`); if (neu) neu.focus(); return; }
     if ((e.key !== 'Enter' && e.key !== 'Tab') || !el.classList.contains('qs')) return;
     const t = el.value.trim(), name = ersterTreffer(t) || t, alle = [...o.querySelectorAll('input.qs')], idx = alle.indexOf(el);
-    if (el.dataset.abw) { if (e.key === 'Tab' && !t) return; e.preventDefault(); if (!t) return;
-      const k = el.dataset.abw, l = smStand().abw[k];
-      if (!l.includes(name)) l.push(name); log(`${name}: ${k}`); save(); staerkeZeigen(); R();
-      const neu = o.querySelector(`[data-abw="${CSS.escape(k)}"]`); if (neu) neu.focus(); return; }
+    if (el.dataset.abw) { if (e.key === 'Tab' && !t) return; e.preventDefault(); if (!t) return; return abwHinzu(el.dataset.abw, name); }
     e.preventDefault();
-    if (t && el.value !== name) { el.value = name; el.dispatchEvent(new Event('change', { bubbles: true })); }
+    if (t && el.value !== anzeigeName(name)) { el.value = anzeigeName(name); el.dispatchEvent(new Event('change', { bubbles: true })); }
     const nx = [...o.querySelectorAll('input.qs')][idx + (e.shiftKey ? -1 : 1)]; if (nx) { nx.focus(); nx.select(); }
   });
   o.addEventListener('click', e => {
@@ -906,23 +954,34 @@ function staerkeZeigen() {
     if (x === 'teilen') return smTeilen();
     if (x === 'abwweg') { s.abw[e.target.dataset.k].splice(+e.target.dataset.i, 1); R(); }
     if (x === 'zj0') s.zusatzJa = false;
-    if (x === 'zj1') { s.zusatzJa = true; if (!s.zusatz.length) s.zusatz.push({ bez: '', n1: '', n2: '', zeit: dz().slice() }); }
-    if (x === 'zusatzneu') s.zusatz.push({ bez: '', n1: '', n2: '', zeit: dz().slice() });
+    if (x === 'zj1') { s.zusatzJa = true; if (!s.zusatz.length) s.zusatz.push({ bez: 'SA', n1: '', n2: '', n3: '', zeit: dz().slice() }); }
+    if (x === 'zusatzneu') s.zusatz.push({ bez: 'SA', n1: '', n2: '', n3: '', zeit: dz().slice() });
+    if (x === 'einlesen') { const i = o.querySelector('#smDatei'); i.value = ''; return i.click(); }
     save(); staerkeZeigen();
   });
   return o;
 }
+function abwHinzu(k, name) {
+  name = intern(name); if (!name) return;
+  const l = smStand().abw[k]; if (!l.includes(name)) { l.push(name); log(`${name}: ${k}`); }
+  save(); staerkeZeigen(); R();
+  const neu = document.querySelector(`.ovl [data-abw="${CSS.escape(k)}"]`); if (neu) neu.focus();
+}
 function smEingabe(e) {
   const el = e.target;
+  if (el.id === 'smDatei') { if (e.type === 'change' && el.files[0]) smEinlesen(el.files[0]); return; }
+  if (el.dataset.abw !== undefined) {   // Name aus der Liste gewählt → sofort übernehmen
+    if (e.type === 'input' && S.personal.some(p => personName(p) === intern(el.value))) abwHinzu(el.dataset.abw, el.value);
+    return; }
+  if (el.dataset.n3 !== undefined) { smStand().prak[el.dataset.n3] = intern(el.value); save(); smStaerkeText(); return; }
   if (el.dataset.wagen !== undefined) { if (e.type === 'change') { wagenBesetzen(el.dataset.wagen, el.closest('.box')); smStaerkeText(); } return; }
-  if (el.dataset.prak !== undefined) { smStand().prak[el.dataset.prak] = el.value; save(); return; }
   if (el.dataset.rn !== undefined) { if (e.type !== 'change') return;
     const s = smStand(), nr = formatNr(el.value); if (!nr) return;
     s.nr[el.dataset.rn] = nr; log(`Stärkemeldung: ${el.dataset.rn.replace('em:', 'F').replace('lap:', 'Lapper ')} = ${nr}`); save(); R(); return staerkeZeigen(); }
   const pfad = el.dataset.sm; if (!pfad) return;
   const teile = pfad.split('.'), last = teile.pop(); let o = smStand();
   teile.forEach(t => o = o[t]);
-  o[last] = el.type === 'checkbox' ? el.checked : el.value;
+  o[last] = el.type === 'checkbox' ? el.checked : /^(name|n[123])$/.test(last) ? intern(el.value) : el.value;
   const m = pfad.match(/^(fn|em)\.([^.]+)\.zeit\.[01]$/);            // Zeiten fürs nächste Mal merken
   if (m) S.smZeiten[S.schicht + '|' + m[1] + ':' + m[2]] = o.slice();
   save(); smStaerkeText();
@@ -988,8 +1047,120 @@ function smPdf(z) {
   const xref = out.length;
   out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
     `trailer\n<< /Size ${obj.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  out += '%SIPLANER-SM:' + b64(new TextEncoder().encode(JSON.stringify({ datum: S.datum, schicht: S.schicht, sm: S.sm,
+    wagen: Object.fromEntries(S.fz.filter(f => f.bes.length).map(f => [f.nr, f.bes])) }))) + '\n';
   return Uint8Array.from(out, c => c.charCodeAt(0));
 }
+/* ---------- PDF einlesen: eigene Stärkemeldung (Daten eingebettet) oder Text einer anderen PDF ---------- */
+async function inflate(bytes) {
+  let out = '';
+  try { const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    for (;;) { const { done, value } = await r.read(); if (done) break; out += new TextDecoder('latin1').decode(value); } } catch (e) {}
+  return out;
+}
+/** Textstücke einer PDF mit Position (einfache Text-PDFs; Scans/Bilder enthalten keinen Text) */
+async function pdfStuecke(buf) {
+  const latin = b => new TextDecoder('latin1').decode(b), txt = latin(buf), teile = [];
+  const re = /stream\r?\n/g; let m;
+  while ((m = re.exec(txt))) {
+    const start = m.index + m[0].length, ende = txt.indexOf('endstream', start); if (ende < 0) break;
+    const kopf = txt.slice(Math.max(0, txt.lastIndexOf('obj', m.index)), m.index), roh = buf.subarray(start, ende);
+    const inhalt = /FlateDecode/.test(kopf) && 'DecompressionStream' in window ? await inflate(roh) : latin(roh);
+    if (/\bBT\b/.test(inhalt)) teile.push(inhalt);
+    re.lastIndex = ende;
+  }
+  const ent = s => s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (x, g) => ({ n: ' ', r: '', t: ' ', b: '', f: '', '(': '(', ')': ')', '\\': '\\' }[g] ?? String.fromCharCode(parseInt(g, 8))));
+  const WIN = { '\x96': '–', '\x97': '—', '\x84': '„', '\x93': '“', '\x94': '”', '\x92': '’', '\x80': '€' };
+  const stuecke = [];
+  teile.forEach((t, ti) => {
+    let x = 0, y = 0, k;
+    const tok = /\[((?:\\.|[^\]\\])*)\]\s*TJ|\(((?:\\.|[^)\\])*)\)\s*(?:Tj|'|")|(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]\b|(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b|\bBT\b|T\*/g;
+    while ((k = tok.exec(t))) {
+      if (k[0] === 'BT') { x = 0; y = 0; }
+      else if (k[0] === 'T*') y -= 12;
+      else if (k[3] !== undefined) { x += +k[3]; y += +k[4]; }
+      else if (k[5] !== undefined) { x = +k[9]; y = +k[10]; }
+      else {
+        let s = k[2] !== undefined ? ent(k[2]) : k[1].replace(/\(((?:\\.|[^)\\])*)\)|(-?[\d.]+)/g, (a, str, num) => str !== undefined ? ent(str) : (+num < -180 ? ' ' : ''));
+        s = s.replace(/[\x80-\x9f]/g, c => WIN[c] || '').replace(/\s+/g, ' ').trim();
+        if (s) stuecke.push({ ti, x, y, s });
+      }
+    }
+  });
+  return stuecke.sort((a, b) => a.ti - b.ti || b.y - a.y || a.x - b.x);
+}
+/** Bezeichnungen (DGL, F1, Lap, Krank …) und Namen aus der PDF einander zuordnen */
+function pdfZuordnen(stuecke) {
+  const defs = [];
+  S.funktionen.forEach(fk => [fk.bez, fk.k].forEach(t => defs.push({ t, art: 'fn', k: fk.k })));
+  emListe().forEach(e => defs.push({ t: emLabel(e.n), art: 'em', n: e.n }));
+  S.lapperListe.forEach(l => { defs.push({ t: smLabel(l.bez || 'Lap', l.dienst), art: 'lap', l, exakt: true }); defs.push({ t: formatNr(l.nr), art: 'lap', l, exakt: true }); });
+  abwKategorien().forEach(k => defs.push({ t: k, art: 'abw', k }));
+  defs.push({ t: 'SA', art: 'sa' });
+  defs.sort((a, b) => b.t.length - a.t.length);
+  const escR = t => t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  const erkenne = s => defs.find(d => new RegExp(`^${d.exakt ? '' : '(?:[FSN]-)?'}${escR(d.t)}(?=$|[\\s(/:,])`, 'i').test(s));
+  const personen = S.personal.map(personName).map(n => ({ n, re: new RegExp(`(^|[^\\wäöüß])${escR(nachname(n))}(?=$|[^\\wäöüß])`, 'i') }));
+  const labels = stuecke.map((st, i) => ({ st, i, d: erkenne(st.s) })).filter(x => x.d);
+  const erg = new Map();
+  stuecke.forEach(st => {
+    const d0 = erkenne(st.s), rest = d0 ? st.s.replace(new RegExp(`^(?:[FSN]-)?${escR(d0.t)}`, 'i'), '') : st.s;
+    const namen = personen.filter(p => p.re.test(rest)).map(p => p.n), zeit = rest.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
+    if (!namen.length && !zeit) return;
+    // zugehörige Bezeichnung: im selben Stück, sonst die nächste darüber (bis 4 pt tiefer erlaubt)
+    const L = d0 ? { d: d0, st } : labels.filter(l => l.st.ti === st.ti && l.st.y >= st.y - 4).sort((a, b) => a.st.y - b.st.y)[0];
+    if (!L) return;
+    const key = L.d.art + '|' + (L.d.k || L.d.n || (L.d.l && L.d.l.nr) || 'sa');
+    const e = erg.get(key) || { def: L.d, namen: [], zeit: null }; erg.set(key, e);
+    namen.forEach(n => { if (!e.namen.includes(n)) e.namen.push(n); });
+    if (zeit && !e.zeit) e.zeit = [zeit[1].padStart(5, '0'), zeit[2].padStart(5, '0')];
+  });
+  return [...erg.values()].filter(e => e.namen.length);
+}
+function setzeWagen(nr, namen) {
+  if (!nr || !namen.length) return;
+  let f = S.fz.find(x => x.nr === nr);
+  if (!f) { f = { id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [], schicht: S.schicht }; S.fz.push(f);
+    if (nieAmObjekt(f)) S.synAus.push(f.id); }
+  f.bes = namen.map(intern).filter(Boolean);
+}
+function pdfUebernehmen(erg) {
+  const s = smStand();
+  erg.forEach(({ def, namen: n, zeit }) => {
+    if (def.art === 'fn') { s.fn[def.k].name = n[0]; if (zeit) s.fn[def.k].zeit = zeit; }
+    if (def.art === 'em') { const e = emListe().find(x => x.n === def.n); setzeWagen(e.nr, n.slice(0, 2)); if (n[2]) s.prak[e.nr] = n[2]; if (zeit) s.em[def.n].zeit = zeit; }
+    if (def.art === 'lap') { const l = def.l, v = s.lap[l.nr];
+      if (lapImDienst(l)) { setzeWagen(lapNr(l), n.slice(0, 2)); if (n[2]) s.prak[lapNr(l)] = n[2]; }
+      else { v.n1 = n[0] || ''; v.n2 = n[1] || ''; if (n[2]) s.prak['lap:' + l.nr] = n[2]; }
+      if (zeit) v.zeit = zeit; }
+    if (def.art === 'sa') { s.zusatzJa = true; s.zusatz.push({ bez: 'SA', n1: n[0] || '', n2: n[1] || '', n3: n[2] || '', zeit: zeit || dz().slice() }); }
+    if (def.art === 'abw') { if (!s.abw[def.k]) { s.abw[def.k] = []; if (!abwKategorien().includes(def.k)) s.abwKat.push(def.k); }
+      n.forEach(x => { if (!s.abw[def.k].includes(x)) s.abw[def.k].push(x); }); }
+  });
+  log('Stärkemeldung aus PDF ausgefüllt'); save(); R(); staerkeZeigen();
+}
+async function smEinlesen(file) {
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer()), txt = new TextDecoder('latin1').decode(buf);
+    if (!txt.startsWith('%PDF')) return hinweis('Das ist keine PDF-Datei.');
+    const pos = txt.indexOf('SIPLANER-SM:');
+    if (pos >= 0) {   // eigene Stärkemeldung: alle Angaben sind eingebettet
+      const m = txt.slice(pos + 12).match(/^[A-Za-z0-9+/=]+/), d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[0]), c => c.charCodeAt(0))));
+      const [y, mo, t] = String(d.datum).split('-');
+      return frage(`Stärkemeldung vom ${t}.${mo}.${y} (${d.schicht}dienst) einlesen und alles damit ausfüllen? Die jetzigen Angaben werden ersetzt.`, () => {
+        S.sm = { ...d.sm, v: 3, datum: S.datum, schicht: S.schicht };
+        Object.entries(d.wagen || {}).forEach(([nr, bes]) => setzeWagen(nr, bes));
+        log('Stärkemeldung aus PDF eingelesen'); save(); R(); staerkeZeigen(); });
+    }
+    const stuecke = await pdfStuecke(buf);
+    if (!stuecke.length) return hinweis('In dieser PDF steht kein lesbarer Text (z. B. ein eingescanntes Bild). Bitte eine PDF aus dem Programm nehmen.');
+    const erg = pdfZuordnen(stuecke);
+    if (!erg.length) return hinweis('In der PDF wurden keine bekannten Bezeichnungen mit Namen gefunden.');
+    const liste = erg.map(e => `${e.def.t}: ${e.namen.map(anzeigeName).join(', ')}`).join(' · ');
+    frage(`Aus der PDF erkannt – ${liste}. Damit ausfüllen?`, () => pdfUebernehmen(erg));
+  } catch (e) { hinweis('Die PDF konnte nicht gelesen werden.'); }
+}
+
 function speichern(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1099,14 +1270,14 @@ function sichern() {
 $('#datei').addEventListener('change', e => { if (e.target.files[0]) dateiLesen(e.target.files[0]); });
 
 /* ---------- Dialoge ---------- */
-function dialog(html, onOpen) {
-  const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = `<div>${html}</div>`;
+function dialog(html, onOpen, wichtig) {
+  const d = document.createElement('div'); d.className = 'dlg' + (wichtig ? ' wichtig' : ''); d.innerHTML = `<div>${html}</div>`;
   d.addEventListener('click', e => { if (e.target === d) d.remove(); });
   document.body.appendChild(d); if (onOpen) onOpen(d); return d;
 }
-function hinweis(t) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button class="p">OK</button></div>`);
+function hinweis(t) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button class="p">OK</button></div>`, null, true);
   d.querySelector('button').onclick = () => d.remove(); }
-function frage(t, ok) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`);
+function frage(t, ok) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`, null, true);
   const [nein, ja] = d.querySelectorAll('button'); nein.onclick = () => d.remove(); ja.onclick = () => { d.remove(); ok(); }; }
 const lapperText = () => S.lapperListe.map(l => [l.nr, l.bez, l.von && l.bis ? `${l.von}-${l.bis}` : '', l.dienst || '', l.objekt ? 'Objekt' : ''].filter(Boolean).join(', ')).join('\n');
 const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führung' : '', f.vor ? '-' + f.vor : '', f.nach ? '+' + f.nach : '', f.wagen ? 'Wagen ' + f.wagen : ''].filter(Boolean).join(', ')).join('\n');
@@ -1209,6 +1380,8 @@ document.addEventListener('click', e => {
     case 'lapverf': S.lapAus = !S.lapAus; log('Lapper am Objekt ' + (S.lapAus ? 'aus' : 'wieder an') + ' – bitte „Plan erstellen“'); break;
     case 'verfneu': return fzNeu(b.dataset.nr);
     case 'schnell': return fzNeu(b.dataset.nr);
+    case 'uebernahme': uebernahme(f); wahlFz = f.id; wahlText = ''; save(); R(); { const i = document.querySelector('[data-a="bsuch"]'); if (i) i.focus(); } return;
+    case 'alleueber': S.fz.filter(x => x.schicht && x.schicht !== S.schicht).forEach(uebernahme); break;
     case 'check': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t, k = ckKey(t); S.check[k] = S.check[k] ? '' : hm(new Date());
       log(t + (S.check[k] ? ' ✓' : ' – zurückgenommen')); break; }
     case 'checkweg': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t;
@@ -1294,7 +1467,9 @@ function kopf() {
   $('#von').value = S.von; $('#bis').value = S.bis; $('#notiz').value = S.notiz;
 }
 $('#datum').addEventListener('change', e => { S.datum = e.target.value; save(); });
-$('#schicht').addEventListener('change', e => { S.schicht = e.target.value; save(); R(); });
+$('#schicht').addEventListener('change', e => { S.schicht = e.target.value; save(); R(); dienstwechsel(); });
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('weitere')) weitereOffen = e.target.open; }, true);
+S.fz.forEach(f => { if (!f.schicht) f.schicht = S.schicht; });   // ältere Daten: gehören zum aktuellen Dienst
 ['von', 'bis'].forEach(k => $('#' + k).addEventListener('change', e => { S[k] = e.target.value; save(); R(); }));
 $('#notiz').addEventListener('input', e => { S.notiz = e.target.value; save(); });
 
@@ -1305,7 +1480,7 @@ document.body.classList.remove('gesperrt');
 let autoDienst = dienstNachUhr();
 setInterval(() => {
   const d = dienstNachUhr();   // um 05:30 / 12:30 / 20:30 automatisch auf den nächsten Dienst
-  if (d !== autoDienst) { autoDienst = d; S.schicht = d; kopf(); save(); }
+  if (d !== autoDienst) { autoDienst = d; S.schicht = d; kopf(); save(); R(); dienstwechsel(); }
   if (!wahlFz && !document.querySelector('input:focus,select:focus,textarea:focus,.dlg,.ovl')) R();
   else { $('#uhr').textContent = hm(new Date()); erinnerung(); }
 }, 30000);
