@@ -56,6 +56,15 @@ button.klein{padding:2px 8px;font-size:13px}
 .synz{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px}
 .hint{font-size:13.5px;color:var(--wn);font-weight:700}
 .pers{width:13px;height:13px;margin-right:5px;color:var(--b);vertical-align:-1px;flex:none}
+#sperre{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 30%,#163a86,#0a1a3f 70%);display:grid;place-items:center;padding:20px}
+#sperre .karte{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:26px 26px 20px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#sperre svg{width:64px;height:64px;margin-bottom:6px}
+#sperre h2{margin:4px 0 14px;font-size:21px}
+#sperre input{font-size:18px;padding:10px 12px;text-align:center;margin-bottom:10px}
+#sperre button.p{width:100%;padding:10px;font-size:16px;font-weight:700}
+#sperre .fehler{color:#fca5a5;font-size:14px;min-height:20px;margin-top:8px}
+#sperre .vergessen{margin-top:14px;background:none;border:0;color:var(--m);font-size:12px;text-decoration:underline;white-space:normal;width:100%}
+body.gesperrt>*:not(#sperre):not(script){visibility:hidden}
 .copy{text-align:center;font-size:12px;color:var(--m);padding:6px 14px 18px}
 .version{font-size:11px;color:var(--m);font-weight:400;margin-left:6px}
 .einsatz{border-radius:99px;padding:5px 12px;font-size:14px;color:var(--t);background:var(--c2)}
@@ -206,7 +215,21 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 
 </style>
 </head>
-<body>
+<body class="gesperrt">
+<div id="sperre">
+  <form class="karte" id="sperrForm" autocomplete="off">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8dff"/><stop offset="1" stop-color="#0a2a6b"/></linearGradient></defs>
+      <rect width="64" height="64" rx="15" fill="url(#lg2)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+      <rect x="12" y="14" width="40" height="26" rx="3.5" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="3.5"/>
+      <path d="M18 22h14M18 28h20M18 34h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+      <path d="M25 50h14M32 40v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <h2>🔒 Innendienst-Panel</h2>
+    <input type="password" id="sperrPw" placeholder="Passwort" autofocus>
+    <button class="p" type="submit">Entsperren</button>
+    <div class="fehler" id="sperrFehler"></div>
+    <button class="vergessen" type="button" id="sperrReset">Passwort vergessen? Daten auf diesem Rechner löschen</button>
+  </form>
+</div>
 <header>
   <div class="marke">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8dff"/><stop offset="1" stop-color="#0a2a6b"/></linearGradient></defs>
@@ -220,6 +243,7 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
   <select id="schicht" title="Dienst"></select>
   <span class="uhr" id="uhr">--:--</span>
   <button class="ib noprint" onclick="neuerTag()">Neuer Tag</button>
+  <button class="ib noprint" onclick="location.reload()" title="Panel sperren" aria-label="Sperren">🔒</button>
   <button class="ib noprint" onclick="einstellungen()" title="Einstellungen" aria-label="Einstellungen">⚙</button>
 </header>
 <div id="toasts"></div>
@@ -277,7 +301,7 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 
 <footer class="copy">© 2026 Lucas Rockel (@AnzeigenApp) · Innendienst-Panel · Alle Rechte vorbehalten</footer>
 <script>
-{
+function panelStart(gespeichert, TRESOR) {
 /* Neutrale Version: In dieser Datei stehen keine dienstlichen Daten (keine Namen, Zeiten, Rufnamen, Objekte, Adressen).
    Alles wird unter ⚙ eingetragen oder aus einer Datei geladen und bleibt nur im Browser dieses Rechners. */
 const KEY = 'innendienst-planer-v3';
@@ -288,7 +312,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '11.12.2026 · 12:40';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '11.12.2026 · 13:00';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -320,8 +344,7 @@ function lapperAlt(d) {
   const o = d.objLapper || {};
   return d.lapper.map(nr => ({ nr: String(nr), bez: 'Lap', von: o.nr === String(nr) ? o.von : '', bis: o.nr === String(nr) ? o.bis : '', objekt: o.nr === String(nr) }));
 }
-let S, alt = null;
-try { alt = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+let S, alt = gespeichert || null;
 S = { ...einLeer(), ...tagLeer(), ...(alt || {}) };
 if (alt && !alt.lapperListe) S.lapperListe = lapperAlt(alt) || [];
 ['lapperZeit', 'ist', 'lapper', 'objLapper'].forEach(k => delete S[k]);   // Reste älterer Versionen
@@ -349,10 +372,12 @@ function dienstNachUhr() {
 S.datum = heute(); S.schicht = dienstNachUhr();   // beim Öffnen immer heute und Dienst nach Uhrzeit
 if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
 
-let speicherOk = true;
+let speicherOk = true, speicherKette = Promise.resolve();
+/** Speichern nur verschlüsselt (AES-GCM, Schlüssel aus dem Passwort) */
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { if (speicherOk) { speicherOk = false; hinweis('Dieser Browser speichert nicht. Daten gehen beim Schließen verloren.'); } }
+  const text = JSON.stringify(S);
+  speicherKette = speicherKette.then(() => TRESOR.speichern(text)).catch(e => {
+    if (speicherOk) { speicherOk = false; hinweis('Dieser Browser speichert nicht. Daten gehen beim Schließen verloren.'); } });
 }
 function log(text) { S.log.unshift({ t: hm(new Date()), text }); S.log = S.log.slice(0, 200); }
 const byId = id => S.fz.find(f => f.id === id);
@@ -1114,11 +1139,20 @@ function einstellungen() {
     <div class="feld"><label>Mail-Adresse der Leitstelle</label><input id="eMl" type="email" value="${esc(S.leitstelleMail)}"></div>
     <div class="feld"><label>Zusatz im Betreff (Dienststelle)</label><input id="eBz" value="${esc(S.betreffZusatz)}"></div>
     <div class="feld"><label>Mail-Signatur – {name} und {dienstgrad} kommen aus der SI-Funktion; „Telefon | Nummer“ setzt „Telefon“ links</label><textarea id="eSig" style="min-height:130px">${esc(S.signatur)}</textarea></div>
-    <div class="k" style="margin-bottom:10px">Alles hier bleibt nur im Browser dieses Rechners und wird nirgends hochgeladen.</div>
+    <h3 style="margin-top:16px">Passwort</h3>
+    <div class="zwei"><div class="feld"><label>Neues Passwort</label><input id="ePw1" type="password" autocomplete="new-password"></div>
+      <div class="feld"><label>Wiederholen</label><input id="ePw2" type="password" autocomplete="new-password"></div></div>
+    <div class="k" style="margin-bottom:10px">Alles hier bleibt nur im Browser dieses Rechners, verschlüsselt mit dem Passwort, und wird nirgends hochgeladen.</div>
     <div class="row" style="justify-content:flex-end"><button data-x="ab">Abbrechen</button><button class="p" data-x="sp">Speichern</button></div>`, d => {
     const v = id => d.querySelector('#' + id).value.trim();
     d.querySelector('[data-x=ab]').onclick = () => d.remove();
-    d.querySelector('[data-x=sp]').onclick = () => {
+    d.querySelector('[data-x=sp]').onclick = async () => {
+      const p1 = d.querySelector('#ePw1').value, p2 = d.querySelector('#ePw2').value;
+      if (p1 || p2) {
+        if (p1 !== p2) return hinweis('Die beiden Passwörter sind nicht gleich.');
+        if (p1.length < 4) return hinweis('Das Passwort braucht mindestens 4 Zeichen.');
+        await TRESOR.passwort(p1); log('Passwort geändert');
+      }
       S.praefix = v('eP').replace(/\D/g, '').slice(0, 2);
       DIENST_NAMEN.forEach(k => S.dienste[k] = [v('eD' + k + '0'), v('eD' + k + '1')]);
       S.objekt = v('eO'); S.oeffnung = [v('eOe0'), v('eOe1')]; S.puffer = +v('ePu') || 0;
@@ -1267,6 +1301,7 @@ $('#notiz').addEventListener('input', e => { S.notiz = e.target.value; save(); }
 $('#version').textContent = 'Version ' + VERSION;
 Object.assign(window, { fzNeu: () => fzNeu(), planErstellen, neuerTag, einstellungen });
 kopf(); save(); R();
+document.body.classList.remove('gesperrt');
 let autoDienst = dienstNachUhr();
 setInterval(() => {
   const d = dienstNachUhr();   // um 05:30 / 12:30 / 20:30 automatisch auf den nächsten Dienst
@@ -1275,6 +1310,57 @@ setInterval(() => {
   else { $('#uhr').textContent = hm(new Date()); erinnerung(); }
 }, 30000);
 }
+
+/* ---------- Sperre: Passwort, Daten verschlüsselt im Browser ---------- */
+(() => {
+  const ALT_KEY = 'innendienst-planer-v3', ENC_KEY = 'innendienst-panel-daten', PW_KEY = 'innendienst-panel-pw';
+  const STD = { salt: '1Gg65Df2eXuKfLoDB4EAEA==', hash: 'LIay2/4Xu88xkDS+Sj8CKB2LNLxQAylYqrppotA8ZQQ=' };   // Prüfwert des Start-Passworts (kein Klartext)
+  const ITER = 200000, enc = new TextEncoder();
+  const b64e = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+  const b64d = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const zufall = n => crypto.getRandomValues(new Uint8Array(n));
+  const basis = pw => crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveBits', 'deriveKey']);
+  const pruefwert = async (pw, salt) => b64e(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, await basis(pw), 256)));
+  const aesKey = async (pw, salt) => crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, await basis(pw), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const pwDaten = () => { try { return JSON.parse(localStorage.getItem(PW_KEY)) || STD; } catch (e) { return STD; } };
+  const $s = id => document.getElementById(id);
+  let laeuft = false;
+  async function entsperren(pw) {
+    if (!window.crypto || !crypto.subtle) return $s('sperrFehler').textContent = 'Dieser Browser kann nicht verschlüsseln – bitte Chrome oder Edge nehmen.';
+    let d = pwDaten();
+    if (await pruefwert(pw, b64d(d.salt)) !== d.hash) { $s('sperrPw').value = ''; $s('sperrPw').focus(); return $s('sperrFehler').textContent = 'Falsches Passwort.'; }
+    if (!d.encSalt) { d = { ...d, encSalt: b64e(zufall(16)) }; localStorage.setItem(PW_KEY, JSON.stringify(d)); }
+    const tresor = { key: await aesKey(pw, b64d(d.encSalt)) };
+    let daten = null;
+    const roh = localStorage.getItem(ENC_KEY);
+    if (roh) {
+      try { const { iv, ct } = JSON.parse(roh);
+        daten = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, tresor.key, b64d(ct)))); }
+      catch (e) { return $s('sperrFehler').textContent = 'Die gespeicherten Daten lassen sich nicht öffnen.'; }
+    } else { try { daten = JSON.parse(localStorage.getItem(ALT_KEY)); } catch (e) {} }   // Daten älterer Versionen übernehmen
+    tresor.speichern = async text => {
+      const iv = zufall(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, tresor.key, enc.encode(text)));
+      localStorage.setItem(ENC_KEY, JSON.stringify({ iv: b64e(iv), ct: b64e(ct) }));
+      localStorage.removeItem(ALT_KEY);   // nichts mehr im Klartext
+    };
+    tresor.passwort = async neu => {
+      const salt = zufall(16), encSalt = zufall(16);
+      tresor.key = await aesKey(neu, encSalt);
+      localStorage.setItem(PW_KEY, JSON.stringify({ salt: b64e(salt), hash: await pruefwert(neu, salt), encSalt: b64e(encSalt) }));
+    };
+    $s('sperre').remove();
+    panelStart(daten, tresor);
+  }
+  $s('sperrForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (laeuft) return; laeuft = true; $s('sperrFehler').textContent = 'Prüfe …';
+    try { await entsperren($s('sperrPw').value); } finally { laeuft = false; }
+  });
+  $s('sperrReset').addEventListener('click', () => {
+    if (!confirm('Alle gespeicherten Daten des Panels auf diesem Rechner löschen? Danach gilt wieder das Start-Passwort und die Daten-PDF muss neu geladen werden.')) return;
+    [ALT_KEY, ENC_KEY, PW_KEY].forEach(k => localStorage.removeItem(k)); location.reload();
+  });
+  $s('sperrPw').focus();
+})();
 </script>
 </body>
 </html>
