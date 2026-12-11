@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Innendienst-Planer</title>
+<title>Innendienst-Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231e64d8'/%3E%3Cstop offset='1' stop-color='%230a2a6b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='14' width='40' height='26' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M26 48h12M32 40v8' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 /* Halber Bildschirm (≈ 960 px): links Einsatzmittel, rechts Objektschutz. */
 :root{color-scheme:dark;--bg:#0a1a3f;--c:#10285a;--c2:#17306a;--l:#23407f;--t:#e8edf8;--m:#a3b4d9;--b:#6ea0ff;--ok:#4ade80;--okd:#1f9d55;--wn:#fbbf24;--pu:#c4a5ff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif}
 header{background:linear-gradient(135deg,#0a2a6b,#1550b8);color:#fff;padding:8px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;position:sticky;top:0;z-index:10}
-header h1{font-size:18px;margin:0 4px 0 0}
+header .marke{display:flex;align-items:center;gap:9px;margin-right:4px}
+header .logo{width:32px;height:32px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))}
+header h1{font-size:18px;margin:0;letter-spacing:.01em}
 header .uhr{font:600 20px ui-monospace,Menlo,Consolas,monospace;margin-left:auto}
 header input,header select{width:auto;background:#0d2a68;border:1px solid rgba(255,255,255,.35);color:#fff}
 .ib{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:6px 10px}
@@ -19,7 +22,6 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,1fr);gap:14
 .card{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:12px 14px;margin-bottom:14px}
 .card h2{margin:0 0 10px;font-size:16px;color:var(--b);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h2 .k{margin-left:auto;font-weight:400}
-.sub{margin:14px 0 6px;font-size:14px;color:var(--b)}
 input,select,textarea{background:var(--bg);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:6px 8px;font:inherit;font-size:14px;width:100%;color-scheme:dark}
 select option{background:var(--c);color:var(--t)}
 input::-webkit-calendar-picker-indicator{filter:invert(.85)}
@@ -33,18 +35,19 @@ button.klein{padding:2px 8px;font-size:13px}
 .k{font-size:12.5px;color:var(--m)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
-/* Einsatzmittel-Kacheln */
+/* Einsatzmittel-Kacheln (immer untereinander) */
 .emkopf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .emkopf h2{margin:0;font-size:16px;color:var(--b);margin-right:auto}
 .emkopf input{width:150px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px}
 .tile{background:var(--c);border:1px solid var(--l);border-left:6px solid var(--l);border-radius:12px;padding:8px 12px 10px}
 .t1{display:flex;align-items:center;gap:10px}
 .t1 .nrbox{flex:1;line-height:1.15}
+.van{width:34px;height:20px;vertical-align:-2px;margin-right:7px;color:var(--b)}
 .emnr{font-size:25px;font-weight:800;white-space:nowrap}
 .lap{font-size:11.5px;color:var(--pu);font-weight:600;margin-left:6px}
 .synz{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px}
-.hint{font-size:13px;color:var(--pu);font-weight:700}
+.hint{font-size:13.5px;color:var(--wn);font-weight:700}
 .cnt{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:11.5px;color:var(--m)}
 .cnt button{width:22px;height:22px;padding:0;font-size:13px;line-height:1;border-radius:6px}
 .cnt b{font-size:13px;min-width:14px;text-align:center;color:var(--m)}
@@ -67,21 +70,22 @@ button.ess.ja{background:rgba(74,222,128,.16);color:var(--ok);border:1px solid v
 .chip button{border:0;background:transparent;color:var(--m);padding:0 7px;font-size:12px}
 .chip.done{text-decoration:line-through;opacity:.5}
 .chip label{cursor:pointer}
-.chips select{width:auto;padding:3px 6px;font-size:13px}
-.chips input{width:120px;padding:3px 7px;font-size:13px;flex:1}
 .leer{color:var(--m);font-size:13px;padding:8px 0}
-/* Namensauswahl: bleibt offen, schließt nach der zweiten Person */
+/* Namensauswahl: untereinander, bleibt offen bis zur zweiten Person */
 .bwahl{grid-column:1/-1;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:8px}
 .bwahl input{margin-bottom:7px;font-size:15px}
-.bliste{display:flex;flex-wrap:wrap;gap:5px;max-height:190px;overflow:auto}
-.bliste button{font-size:14px;padding:5px 11px;color:var(--t)}
+.bliste{display:flex;flex-direction:column;gap:3px;max-height:260px;overflow:auto}
+.bliste button{font-size:15px;padding:6px 11px;color:var(--t);text-align:left}
 .bliste button.frei{border-style:dashed;color:var(--b)}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--c2);color:var(--m);white-space:nowrap}
 .tag.gr{background:rgba(74,222,128,.15);color:var(--ok)}
 
-/* Objektschutz: eine einfache Liste, alles änderbar */
-.oeff input{width:100px}
+/* Objektschutz */
+.oeff input{width:115px}
 .start{border-color:var(--wn);background:rgba(251,191,36,.08)}
+.verf{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:9px}
+.verf button{border-radius:99px;padding:3px 11px;font-size:13.5px;font-weight:700;color:var(--ok);border-color:var(--okd);background:rgba(74,222,128,.1)}
+.verf button.aus{color:var(--m);border-color:var(--l);background:transparent;text-decoration:line-through;font-weight:400}
 .plan{width:100%;border-collapse:collapse;margin-top:8px}
 .plan td{padding:4px 3px;border-bottom:1px solid var(--l)}
 .plan td.st{width:1%;color:var(--m);padding:0 2px}
@@ -91,40 +95,42 @@ button.ess.ja{background:rgba(74,222,128,.16);color:var(--ok);border:1px solid v
 .plan tr.jetzt td:first-child{box-shadow:inset 5px 0 0 var(--ok)}
 .plan tr.jetzt input,.plan tr.jetzt select{border-color:var(--ok);color:var(--ok)}
 .plan tr.vorbei td{opacity:.6}
-button.neu{background:var(--wn);color:#1a1300;border-color:var(--wn);font-weight:700;margin-left:auto;animation:puls 1.6s ease-in-out infinite}
+.planfuss{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.planfuss .rechts{margin-left:auto}
+button.neu{background:var(--wn);color:#1a1300;border-color:var(--wn);font-weight:700;animation:puls 1.6s ease-in-out infinite}
 @keyframes puls{50%{box-shadow:0 0 0 5px rgba(251,191,36,.25)}}
+.ende{color:var(--wn);font-weight:700}
 details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 .log{max-height:200px;overflow:auto;font-size:13px;margin-top:6px}
 .log div{padding:3px 0;border-bottom:1px solid var(--l)}
 .log b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--b);margin-right:8px}
 
-/* Infolisten Cebius */
-.bubble{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 14px}
-.bubble button{border-radius:99px;font-size:15px;font-weight:700;padding:10px 24px;background:var(--b);color:#fff;border-color:var(--b);box-shadow:0 4px 14px rgba(110,160,255,.35)}
-.bubble button.aus{background:var(--c2);color:var(--m);border-color:var(--l);box-shadow:none}
-.bubble .k{text-align:center}
-.ceb{position:fixed;inset:0;background:#fff;color:#000;z-index:60;overflow:auto;padding:20px;color-scheme:light}
-.ceb>div{max-width:640px;margin:0 auto}
-.ceb h3{margin:0 0 4px;font-size:24px}
-.ceb .cb{border:1px solid #bbb;border-radius:8px;padding:10px 12px;margin:10px 0;position:relative}
-.ceb pre{margin:0;font:16px/1.45 "Segoe UI",Arial,sans-serif;white-space:pre-wrap}
-.ceb .cb button{position:absolute;top:8px;right:8px}
-.ceb button{background:#0a2a6b;color:#fff;border:0;font-size:14px;padding:7px 14px}
-.ceb .warn{background:#fff1a8;padding:6px 10px;border-radius:6px;font-size:14px;margin:8px 0}
-.ceb .leiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;position:sticky;top:-20px;background:#fff;padding:8px 0}
-.ok{font-size:13px;color:#1f7a3f;font-weight:700}
+/* Knopf-Bubble: Infolisten und Stärkemeldung */
+.knopfkarte{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.knopfkarte .zeile{display:flex;gap:10px;flex-wrap:wrap}
+.knopfkarte button{flex:1;min-width:150px;white-space:normal;line-height:1.25;border-radius:99px;font-size:15px;font-weight:700;padding:11px 18px;background:var(--b);color:#fff;border-color:var(--b);box-shadow:0 4px 14px rgba(110,160,255,.3)}
+.knopfkarte button.aus{background:var(--c2);color:var(--m);border-color:var(--l);box-shadow:none}
+.knopfkarte .k{text-align:center}
 
-/* Dialoge */
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
-.dlg>div{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
-.dlg h3{margin:0 0 10px;color:var(--b)}
-.feld{margin-bottom:10px}.feld label{display:block;font-size:12px;color:var(--m);margin-bottom:3px}
-.zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Checkliste */
+.check h2{margin-bottom:8px}
+.checkl{display:flex;flex-direction:column;gap:6px}
+.checkl button{display:flex;align-items:center;gap:10px;text-align:left;border-radius:99px;padding:8px 14px;font-size:15px;color:var(--t);background:var(--c2)}
+.checkl button .hk{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--m);display:grid;place-items:center;font-size:13px}
+.checkl button.ok{background:rgba(74,222,128,.14);border-color:var(--okd);color:var(--ok)}
+.checkl button.ok .hk{background:var(--okd);border-color:var(--okd);color:#fff}
+.checkl button.ok span:last-child{text-decoration:line-through;opacity:.85}
 
-/* Plan-Ansicht zum Abfotografieren (hell, groß, nur Rufnamen) */
-.foto{position:fixed;inset:0;background:#fff;color:#000;z-index:60;display:grid;place-items:center;padding:20px;overflow:auto;color-scheme:light}
-.foto>div{width:100%;max-width:620px}
-.foto h3{margin:0;font-size:28px}
+/* Popups: daneben klicken schließt */
+.ovl{position:fixed;inset:0;background:rgba(4,10,28,.72);display:grid;place-items:center;z-index:60;padding:16px;overflow:auto}
+.box{width:100%;max-width:640px;border-radius:16px;padding:18px 20px;max-height:calc(100vh - 32px);overflow:auto}
+.box.hell{background:#fff;color:#000;color-scheme:light}
+.box.dunkel{background:var(--c);border:1px solid var(--l);max-width:760px}
+.box h3{margin:0 0 6px;font-size:22px}
+.box.dunkel h3{color:var(--b)}
+.box .fuss{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:12px}
+.box.hell button{background:#0a2a6b;color:#fff;border:0;font-size:14px;padding:8px 15px}
+/* Plan-Ansicht zum Abfotografieren */
 .foto .fk{border-bottom:4px solid #000;padding-bottom:8px;margin-bottom:6px}
 .foto .fk div{font-size:17px;margin-top:2px}
 .foto table{width:100%;border-collapse:collapse;font-size:26px}
@@ -133,37 +139,79 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 .foto td.em{font-weight:800}
 .foto tr.neu td{background:#fff1a8}
 .foto td.mk{font-size:15px;font-weight:700;text-align:right;width:1%}
-.foto .fz{font-size:15px;color:#333;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.foto button{background:#0a2a6b;color:#fff;border:0;font-size:15px;padding:9px 16px}
+/* Cebius */
+.ceb .cb{border:1px solid #bbb;border-radius:8px;padding:10px 12px;margin:10px 0;position:relative}
+.ceb pre{margin:0;font:16px/1.45 "Segoe UI",Arial,sans-serif;white-space:pre-wrap}
+.ceb .cb button{position:absolute;top:8px;right:8px}
+.ceb .warn{background:#fff1a8;padding:6px 10px;border-radius:6px;font-size:14px;margin:8px 0}
+/* Fragemaske Stärkemeldung */
+.sm h4{margin:16px 0 6px;font-size:14px;color:var(--b);text-transform:uppercase;letter-spacing:.04em}
+.sm .z{display:grid;grid-template-columns:150px 1fr 92px 92px;gap:6px;align-items:center;margin-bottom:5px}
+.sm .z.vier{grid-template-columns:150px 1fr 1fr 92px 92px}
+.sm .z .lb{font-weight:700;font-size:14px}
+.sm .z .lb small{display:block;font-weight:400;color:var(--m);font-size:11.5px}
+.sm .z input[type=time]{padding:5px 4px;font-size:13px}
+.sm .z .nm{font-size:14px}
+.sm .jn{display:flex;gap:6px}
+.sm .jn button{border-radius:99px;padding:6px 16px;font-weight:700}
+.sm .jn button.an{background:var(--b);color:#fff;border-color:var(--b)}
+.sm .staerke{font-size:20px;font-weight:800;color:var(--wn);margin-right:auto}
+@media(max-width:640px){.sm .z,.sm .z.vier{grid-template-columns:1fr 1fr}.sm .z .lb{grid-column:1/-1}}
+/* Erinnerung vor dem Wechsel */
+.toast{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:70;background:var(--wn);color:#1a1300;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
+.toast button{background:rgba(0,0,0,.12);color:#1a1300;border:0;border-radius:99px;padding:4px 10px;font-weight:700}
 
+/* Dialoge */
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:80;padding:16px}
+.dlg>div{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+.dlg h3{margin:0 0 10px;color:var(--b)}
+.feld{margin-bottom:10px}.feld label{display:block;font-size:12px;color:var(--m);margin-bottom:3px}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Stärkemeldung zum Drucken / als PDF speichern */
+#smDruck{display:none}
 @media print{
+  @page{size:A4 portrait;margin:14mm 16mm}
+  body.druck>*:not(#smDruck){display:none!important}
   :root{color-scheme:light}
-  body{background:#fff;color:#000;font-size:10.5pt}
-  header{position:static;background:#fff;color:#000;border-bottom:2px solid #000}
-  header input,header select{color:#000;border:0;background:none}
-  .noprint,button,.ib{display:none!important}
-  main{display:block;padding:0}
-  .card,.tile,.sw{background:#fff!important;border-color:#999;color:#000;break-inside:avoid;box-shadow:none}
-  .card h2,.emkopf h2,.sub{color:#000}
-  input,select,textarea{color:#000;background:#fff;border-color:#bbb}
-  .chip,.tag{background:#eee!important;color:#000!important;border-color:#bbb}
-  .plan tr.jetzt td{background:#e6e6e6}
-  .tiles{grid-template-columns:1fr 1fr}
-  button.ess{display:inline-block!important;background:#fff!important;color:#000!important;border:1px solid #999!important}
+  html,body.druck{background:#fff!important;color:#000}
+  body.druck #smDruck{display:block}
 }
+#smDruck{font-family:"Times New Roman",Times,serif;color:#000}
+#smDruck .kopf{display:flex;align-items:flex-end;justify-content:center;border-bottom:1.4pt solid #000;padding-bottom:3mm;margin:0 0 4mm 30mm}
+#smDruck .titel{font-size:20pt}
+#smDruck .titel b{font-size:21pt}
+#smDruck .titel span{font-size:16pt}
+#smDruck .st{text-align:right;font-size:20pt;font-family:"Segoe Print","Bradley Hand",cursive;color:#1a3a9c;margin:-1mm 0 2mm}
+#smDruck table{border-collapse:collapse;width:105mm;margin-left:14mm}
+#smDruck td{border:1.2pt solid #000;vertical-align:top;padding:1.2mm 2mm}
+#smDruck td.l{width:36mm;text-align:center;font-size:13pt}
+#smDruck td.r{font-size:11pt;padding:0 2mm}
+#smDruck .e{padding:1mm 0 1.2mm;position:relative}
+#smDruck .e+.e{border-top:0.8pt dashed #000}
+#smDruck .e .z{display:block;padding-left:5mm}
+#smDruck .e .nz{position:absolute;right:0;top:3mm;font-family:Arial,sans-serif;font-size:12pt}
+#smDruck .ers{margin-top:5mm;font-size:8pt;color:#444}
 </style>
 </head>
 <body>
 <header>
-  <h1>Innendienst-Planer</h1>
+  <div class="marke">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8dff"/><stop offset="1" stop-color="#0a2a6b"/></linearGradient></defs>
+      <rect width="64" height="64" rx="15" fill="url(#lg)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+      <rect x="12" y="14" width="40" height="26" rx="3.5" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="3.5"/>
+      <path d="M18 22h14M18 28h20M18 34h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
+      <path d="M25 50h14M32 40v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <h1>Innendienst-Panel</h1>
+  </div>
   <input type="date" id="datum" title="Datum">
   <select id="schicht" title="Dienst"></select>
   <span class="uhr" id="uhr">--:--</span>
-  <button class="ib noprint" onclick="window.print()">Drucken</button>
   <button class="ib noprint" onclick="neuerTag()">Neuer Tag</button>
   <button class="ib noprint" onclick="einstellungen()" title="Einstellungen" aria-label="Einstellungen">⚙</button>
 </header>
 <input type="file" id="datei" accept=".pdf,.json,application/pdf,application/json" hidden>
+<datalist id="pliste"></datalist>
 
 <main>
   <section>
@@ -184,11 +232,23 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
         <span class="k">Öffnung</span><input type="time" id="von"><span class="k">–</span><input type="time" id="bis">
         <button class="p" onclick="planErstellen()" title="Plan automatisch vorschlagen, danach frei anpassen">Vorschlag</button>
       </div>
+      <div class="verf" id="verf"></div>
       <div id="plan"></div>
-      <div class="row noprint" style="margin-top:8px"><button class="klein" data-a="zeile">+ Zeile</button><span id="vert" style="display:contents"></span></div>
+      <div class="planfuss noprint" id="planfuss"></div>
     </div>
 
-    <div class="bubble noprint"><button data-a="cebius" id="cebKnopf">Infolisten Cebius</button><span class="k" id="cebInfo"></span></div>
+    <div class="card knopfkarte noprint">
+      <div class="zeile">
+        <button data-a="cebius" id="cebKnopf">Infolisten Cebius</button>
+        <button data-a="staerke" id="smKnopf">Stärkemeldung Leitstelle</button>
+      </div>
+      <span class="k" id="cebInfo"></span>
+    </div>
+
+    <div class="card check noprint">
+      <h2>Checkliste <span class="k" id="checkInfo"></span></h2>
+      <div class="checkl" id="checkl"></div>
+    </div>
 
     <div class="card">
       <h2>Sonstiges und Anmerkungen</h2>
@@ -200,15 +260,21 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
     </div>
   </section>
 </main>
+<div id="smDruck"></div>
 
 <script>
 {
-/* Neutrale Version: In dieser Datei stehen keine dienstlichen Daten (keine Namen, Zeiten, Rufnamen, Objekte).
+/* Neutrale Version: In dieser Datei stehen keine dienstlichen Daten (keine Namen, Zeiten, Rufnamen, Objekte, Adressen).
    Alles wird unter ⚙ eingetragen oder aus einer Datei geladen und bleibt nur im Browser dieses Rechners. */
 const KEY = 'innendienst-planer-v3';
 const DIENST_NAMEN = ['Früh', 'Spät', 'Nacht'];
-const VORLAUF = 30;   // Innendienst kommt ca. 30 Min vor Schichtbeginn
+const DIENST_KURZ = { 'Früh': 'FD', 'Spät': 'SD', 'Nacht': 'ND' };
+const DIENST_PRAEFIX = { 'Früh': 'F', 'Spät': 'S', 'Nacht': 'N' };
+const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
+const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
+const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';   // Kennung der Ladedaten in PDF-Dateien
+const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -219,22 +285,38 @@ const tOf = m => pad(Math.floor(((m % 1440) + 1440) % 1440 / 60)) + ':' + pad(((
 const spanne = (a, b) => a + ' – ' + b;
 const dauer = m => Math.floor(m / 60) + ':' + pad(m % 60) + ' Std';
 const heute = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const datumDE = () => { const [y, m, d] = S.datum.split('-'); return `${d}.${m}.${y}`; };
 
 /* ---------- Einstellungen (nur lokal gespeichert) ---------- */
-const EIN = ['praefix', 'dienste', 'objekt', 'oeffnung', 'puffer', 'lapper', 'objLapper', 'teile', 'personal'];
+const EIN = ['praefix', 'dienste', 'objekt', 'oeffnung', 'puffer', 'lapperListe', 'nieObjekt', 'teile', 'personal',
+             'funktionen', 'emBez', 'prakBez', 'dienststelle', 'leitstelleMail', 'betreffZusatz', 'checkliste'];
 const einLeer = () => ({ praefix: '', dienste: { 'Früh': ['', ''], 'Spät': ['', ''], 'Nacht': ['', ''] }, objekt: '',
-  oeffnung: ['', ''], puffer: 30, lapper: [], objLapper: { nr: '', von: '', bis: '' }, teile: 'auto', personal: [] });
-const tagLeer = () => ({ datum: heute(), schicht: 'Früh', von: '', bis: '', fz: [], plan: [], planGezeigt: '', notiz: '', log: [] });
+  oeffnung: ['', ''], puffer: 30, lapperListe: [], nieObjekt: [], teile: 'auto', personal: [],
+  funktionen: [{ k: 'DGL', bez: 'DGL', fuehrung: true }, { k: 'SI', bez: 'SI' }, { k: 'AP', bez: 'AP' }, { k: 'WDF', bez: 'WDF' }, { k: 'SA', bez: 'SA' }],
+  emBez: 'F{n}', prakBez: 'Prak', dienststelle: '', leitstelleMail: '', betreffZusatz: '',
+  checkliste: ['Müll rausgebracht', 'Stärkemeldung an Leitstelle gesendet', 'Objektplan in Gruppe gesendet'] });
+const tagLeer = () => ({ datum: heute(), schicht: 'Früh', von: '', bis: '', fz: [], plan: [], planGezeigt: '', notiz: '', log: [],
+  synAus: [], synEnde: '', sm: null, toastWeg: [], check: {} });
 const konfiguriert = () => DIENST_NAMEN.some(d => S.dienste[d] && S.dienste[d][0] && S.dienste[d][1]);
 
+/** ältere Lapper-Angaben (lapper + objLapper) in die Lapper-Liste übernehmen */
+function lapperAlt(d) {
+  if (Array.isArray(d.lapperListe) || !Array.isArray(d.lapper)) return d.lapperListe;
+  const o = d.objLapper || {};
+  return d.lapper.map(nr => ({ nr: String(nr), bez: 'Lap', von: o.nr === String(nr) ? o.von : '', bis: o.nr === String(nr) ? o.bis : '', objekt: o.nr === String(nr) }));
+}
 let S, alt = null;
 try { alt = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 S = { ...einLeer(), ...tagLeer(), ...(alt || {}) };
-['lapperZeit', 'ist'].forEach(k => delete S[k]);   // Reste älterer Versionen
+if (alt && !alt.lapperListe) S.lapperListe = lapperAlt(alt) || [];
+['lapperZeit', 'ist', 'lapper', 'objLapper'].forEach(k => delete S[k]);   // Reste älterer Versionen
 if (!S.dienste || typeof S.dienste !== 'object') S.dienste = einLeer().dienste;
-if (!S.objLapper || typeof S.objLapper !== 'object') S.objLapper = einLeer().objLapper;
-if (!Array.isArray(S.lapper)) S.lapper = [];
+['lapperListe', 'nieObjekt', 'personal', 'synAus', 'toastWeg', 'fz', 'plan', 'log'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
+if (!Array.isArray(S.funktionen) || !S.funktionen.length) S.funktionen = einLeer().funktionen;
 if (!Array.isArray(S.oeffnung)) S.oeffnung = ['', ''];
+if (!Array.isArray(S.checkliste)) S.checkliste = einLeer().checkliste;
+if (!S.check || typeof S.check !== 'object') S.check = {};
+if (!S.smZeiten || typeof S.smZeiten !== 'object') S.smZeiten = {};
 
 /** Dienst nach Uhrzeit: Innendienst kommt VORLAUF Min vor Schichtbeginn */
 function dienstNachUhr() {
@@ -252,7 +334,7 @@ if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
 let speicherOk = true;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
-  catch (e) { if (speicherOk) { speicherOk = false; hinweis('Dieser Browser speichert nicht. Daten gehen beim Schließen verloren – bei Bedarf drucken.'); } }
+  catch (e) { if (speicherOk) { speicherOk = false; hinweis('Dieser Browser speichert nicht. Daten gehen beim Schließen verloren.'); } }
 }
 function log(text) { S.log.unshift({ t: hm(new Date()), text }); S.log = S.log.slice(0, 200); }
 const byId = id => S.fz.find(f => f.id === id);
@@ -267,36 +349,50 @@ function formatNr(v) {
   if (d.length === 4) return d.slice(0, 2) + '/' + d.slice(2);
   return String(v).trim();
 }
-/* Personal-Zeile: „Name Dienstgrad, Telefonnummer“ (Nummer optional) */
-const personName = p => { const i = p.lastIndexOf(','); return (i > 0 && /\d/.test(p.slice(i)) ? p.slice(0, i) : p).trim(); };
-const personTelRoh = p => { const i = p.lastIndexOf(','); return i > 0 && /\d/.test(p.slice(i)) ? p.slice(i + 1).trim() : ''; };
-/** Telefonnummer immer mit drei Nullen vorne: 0174… → 000174… */
+const nrWert = f => +String(f.nr).replace(/\D/g, '') || 0;   // Reihenfolge 31, 32, 33 …
+const endziffer = f => String(f.nr).split('/').pop().replace(/\D/g, '').slice(-1);
+
+/* Personal-Zeile: „Name Dienstgrad, Telefonnummer, Vorname“ (Nummer und Vorname optional) */
+const teileP = p => String(p).split(',').map(x => x.trim()).filter(Boolean);
+const personName = p => teileP(p)[0] || '';
+const personTelRoh = p => teileP(p).slice(1).find(x => /\d/.test(x)) || '';
+const personVorname = p => teileP(p).slice(1).find(x => !/\d/.test(x)) || '';
+/** Telefonnummer immer mit drei Nullen vorne */
 const normTel = t => { const d = String(t || '').replace(/\D/g, '').replace(/^0+/, ''); return d ? '000' + d : ''; };
-const telVon = name => { const e = S.personal.find(p => personName(p) === name); return e ? normTel(personTelRoh(e)) : ''; };
-const nrWert = f => +String(f.nr).replace(/\D/g, '') || 0;   // für die Reihenfolge 31, 32, 33 …
-const istLapper = f => S.lapper.some(x => x && f.nr === formatNr(x));
-const istObjLapper = f => !!S.objLapper.nr && f.nr === formatNr(S.objLapper.nr);
+const personZu = name => S.personal.find(p => personName(p) === name);
+const telVon = name => { const e = personZu(name); return e ? normTel(personTelRoh(e)) : ''; };
+const istDienstgrad = w => /^[A-ZÄÖÜ]{1,5}(in)?$/.test(w) && w.length > 1;
+const nachname = n => { const w = n.trim().split(/\s+/); return w.length > 1 && istDienstgrad(w[w.length - 1]) ? w.slice(0, -1).join(' ') : n.trim(); };
+/** Name für die Stärkemeldung: „Nachname, Vorname“ */
+const smName = n => { const e = personZu(n), v = e ? personVorname(e) : ''; return v ? `${nachname(n)}, ${v}` : n; };
+
+/* Lapper: allein der Rufname bestimmt, wer Lapper ist */
+const lapperVon = f => S.lapperListe.find(l => l.nr && formatNr(l.nr) === f.nr);
+const istLapper = f => !!lapperVon(f);
+const objLapperDef = () => S.lapperListe.find(l => l.objekt && l.von && l.bis);
+const istObjLapper = f => { const l = objLapperDef(); return !!l && formatNr(l.nr) === f.nr; };
+const nieAmObjekt = f => S.nieObjekt.some(x => x && formatNr(x) === f.nr);
+const verfuegbar = f => !istObjLapper(f) && !S.synAus.includes(f.id);
 
 /* ---------- Objektschutz: Plan ---------- */
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const slotJetzt = () => { const n = nowMin(); return S.plan.find(p => n >= minOf(p.von) && n < minOf(p.bis)); };
-const gleichObjekt = f => { const n = nowMin(); return S.plan.find(p => p.fz === f.id && minOf(p.von) > n && minOf(p.von) - n <= 30); };
+const naechsterSlot = f => { const n = nowMin(); return S.plan.find(p => p.fz === f.id && minOf(p.von) > n && minOf(p.von) - n <= 30); };
 const bewachung = () => S.von && S.bis ? [minOf(S.von) - (+S.puffer || 0), minOf(S.bis) + (+S.puffer || 0)] : null;
 const planName = p => p.fz && byId(p.fz) ? byId(p.fz).nr : (p.label || '–');
 const planSig = () => S.plan.map(p => p.von + '|' + p.bis + '|' + planName(p)).join(';');
 const planNeu = () => S.plan.length > 0 && planSig() !== S.planGezeigt;
 const amObjekt = f => { const s = slotJetzt(); return !!s && s.fz === f.id; };
-/** Bisher am Objekt gestanden laut Plan (bei Abweichung werden die Zeiten im Plan angepasst) */
+/** Bisher am Objekt gestanden laut Plan (Abweichungen werden im Plan angepasst) */
 const gestanden = f => S.plan.filter(p => p.fz === f.id)
   .reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), nowMin()) - minOf(p.von)), 0);
-/* Keine automatische Reihenfolge: Die Kacheln zeigen Schreiblage, Essen und Objekt – entschieden wird selbst. */
 const offen = f => f.schreib.filter(s => !s.done).length;
 
 /* ---------- Namensauswahl ---------- */
-let wahlFz = null, wahlText = '';   // bei welchem EM die Namensliste offen ist, Suchtext
+let wahlFz = null, wahlText = '';
 const besetztSet = () => new Set(S.fz.flatMap(f => f.bes));
-const verfuegbar = () => { const b = besetztSet(); return S.personal.map(personName).filter(n => !b.has(n)); };
-const treffer = () => { const t = wahlText.trim().toLowerCase(); return verfuegbar().filter(n => !t || n.toLowerCase().includes(t)); };
+const freieNamen = () => { const b = besetztSet(); return S.personal.map(personName).filter(n => !b.has(n)); };
+const treffer = () => { const t = wahlText.trim().toLowerCase(); return freieNamen().filter(n => !t || n.toLowerCase().includes(t)); };
 function bListe(f) {
   const t = wahlText.trim(), tr = treffer();
   const frei = t && !tr.some(n => n.toLowerCase() === t.toLowerCase())
@@ -308,7 +404,7 @@ function besHinzu(f, name) {
   name = String(name || '').trim(); if (!name) return;
   if (besetztSet().has(name)) return hinweis(name + ' ist schon eingeteilt.');
   f.bes.push(name); wahlText = '';
-  if (f.bes.length >= 2) wahlFz = null;   // nach der zweiten Person schließen
+  if (f.bes.length >= 2) wahlFz = null;
   save(); R();
   if (wahlFz) { const i = document.querySelector('[data-a="bsuch"]'); if (i) i.focus(); }
 }
@@ -319,14 +415,17 @@ function R(planBleibt) {
   $('#start').innerHTML = konfiguriert() ? '' : `<div class="card start noprint"><b>Noch keine Einstellungen auf diesem Rechner.</b>
       <div class="k" style="margin:4px 0 8px">Einmal die Daten-Datei (PDF oder JSON) aus deinem Ordner laden – oder unter ⚙ von Hand eintragen. Die Daten bleiben nur in diesem Browser.</div>
       <div class="row"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="einst">⚙ Einstellungen</button></div></div>`;
-  $('#em').innerHTML = S.fz.slice().sort((a, b) => nrWert(a) - nrWert(b)).map(f => {
-    const g = gleichObjekt(f), am = amObjekt(f), o = offen(f), syn = gestanden(f);
+  $('#pliste').innerHTML = S.personal.map(p => `<option value="${esc(personName(p))}">`).join('');
+  const sorted = S.fz.slice().sort((a, b) => nrWert(a) - nrWert(b));
+  $('#em').innerHTML = sorted.map(f => {
+    const g = naechsterSlot(f), am = amObjekt(f), o = offen(f), syn = gestanden(f);
+    const inMin = g ? minOf(g.von) - nowMin() : 0;
     return `<div class="tile">
       <div class="t1">
-        <div class="nrbox"><span class="emnr">${esc(f.nr)}</span>${istLapper(f) ? '<span class="lap">Lapper</span>' : ''}
-          <div class="synz">${am ? `<span class="hint">jetzt ${esc(objName())}</span>` : g ? `<span class="hint">ab ${esc(g.von)} ${esc(objName())}</span>` : ''}
+        <div class="nrbox">${VAN}<span class="emnr">${esc(f.nr)}</span>${istLapper(f) ? '<span class="lap">Lapper</span>' : ''}
+          <div class="synz">${am ? `<span class="hint">🏠 jetzt ${esc(objName())}</span>` : g ? `<span class="hint">🏠 ${esc(objName())} in ${inMin} Min</span>` : ''}
           ${syn ? `<span class="tag gr" title="bisher am Objekt gestanden">${esc(objName())} ${dauer(syn)}</span>` : ''}</div></div>
-        <button class="ess ${f.gegessen ? 'ja' : ''}" data-a="essen" data-id="${f.id}" title="antippen zum Umschalten">${f.gegessen ? '✓ gegessen' : 'nicht gegessen'}</button>
+        <button class="ess ${f.gegessen ? 'ja' : ''}" data-a="essen" data-id="${f.id}" title="antippen zum Umschalten">🍽 ${f.gegessen ? 'gegessen' : 'nicht gegessen'}</button>
         <div class="cnt" title="Einsätze (optional)">Einsätze<button class="noprint" data-a="minus" data-id="${f.id}">−</button><b>${f.einsaetze}</b><button class="noprint" data-a="plus" data-id="${f.id}">+</button></div>
         <button class="klein noprint" data-a="fzdel" data-id="${f.id}" title="Einsatzmittel entfernen">✕</button>
       </div>
@@ -343,14 +442,17 @@ function R(planBleibt) {
       </div></div>`;
   }).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`;
 
-  /* Objektschutz: Plan = Liste mit änderbaren Zeiten */
+  /* Objektschutz */
   const jetzt = slotJetzt(), n0 = nowMin(), bw = bewachung();
+  $('#objTitel').firstChild.textContent = 'Objektschutz ' + (S.objekt || '') + ' ';
+  $('#synInfo').innerHTML = S.synEnde ? `<span class="ende">heute beendet ${esc(S.synEnde)}</span>` : bw ? `Bewachung ${spanne(tOf(bw[0]), tOf(bw[1]))}` : '';
+  $('#verf').innerHTML = S.fz.filter(f => !istObjLapper(f)).length
+    ? '<span class="k">Am Objekt einplanen:</span>' + sorted.filter(f => !istObjLapper(f)).map(f =>
+      `<button class="${verfuegbar(f) ? '' : 'aus'}" data-a="verf" data-id="${f.id}" title="antippen: einplanen / verhindert">${esc(f.nr)}</button>`).join('') : '';
   if (planBleibt) document.querySelectorAll('.plan tr').forEach((tr, i) =>
     tr.className = S.plan[i] === jetzt ? 'jetzt' : (S.plan[i] && minOf(S.plan[i].bis) <= n0 ? 'vorbei' : ''));
-  $('#objTitel').firstChild.textContent = 'Objektschutz ' + (S.objekt || '') + ' ';
-  $('#synInfo').textContent = bw ? `Bewachung ${spanne(tOf(bw[0]), tOf(bw[1]))}` : '';
   const opts = p => (p.label && !p.fz ? `<option value="">${esc(p.label)}</option>` : '<option value="">– EM –</option>') +
-      S.fz.map(f => `<option value="${f.id}" ${f.id === p.fz ? 'selected' : ''}>${esc(f.nr)}</option>`).join('');
+      sorted.map(f => `<option value="${f.id}" ${f.id === p.fz ? 'selected' : ''}>${esc(f.nr)}</option>`).join('');
   if (!planBleibt) S.plan.sort((a, b) => minOf(a.von) - minOf(b.von));
   if (!planBleibt) $('#plan').innerHTML = S.plan.length
     ? `<table class="plan"><tbody>${S.plan.map((p, i) => `<tr class="${jetzt === p ? 'jetzt' : (minOf(p.bis) <= n0 ? 'vorbei' : '')}">
@@ -359,70 +461,129 @@ function R(planBleibt) {
         <td><select data-a="slot" data-i="${i}">${opts(p)}</select></td>
         <td class="noprint" style="width:1%"><button class="klein" data-a="pdel" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="leer">Öffnungszeit prüfen und „Vorschlag“ drücken – danach Zeiten und EM frei anpassen.</div>';
-  $('#vert').innerHTML = !S.plan.length ? '' : planNeu()
-    ? '<button class="neu noprint" data-a="zeigen">Neuer Plan – anzeigen</button>'
-    : '<button class="noprint" data-a="zeigen" style="margin-left:auto">Plan anzeigen</button>';
+  $('#planfuss').innerHTML = `<button class="klein" data-a="zeile">+ Zeile</button>
+    ${S.plan.length ? '<button class="klein" data-a="fair" title="Ab jetzt neu und fair auf die eingeplanten EM verteilen">Neu fair planen</button>' : ''}
+    <button class="klein" data-a="frueh" title="Objekt schließt heute früher">${S.synEnde ? 'Ende ändern' : 'Früher zu'}</button>
+    <span class="rechts">${!S.plan.length ? '' : planNeu() ? '<button class="neu" data-a="zeigen">Neuer Plan – anzeigen</button>' : '<button data-a="zeigen">Plan anzeigen</button>'}</span>`;
 
   /* Infolisten erst, wenn alle EM besetzt sind */
-  const ohneBes = cebiusFehlt();
-  $('#cebKnopf').className = ohneBes ? 'aus' : '';
-  $('#cebInfo').textContent = ohneBes || '';
+  const fehlt = cebiusFehlt();
+  $('#cebKnopf').className = fehlt ? 'aus' : '';
+  $('#cebInfo').textContent = fehlt || '';
+
+  /* Checkliste zum Abhaken */
+  const erledigt = S.checkliste.filter(t => S.check[t]).length;
+  $('#checkInfo').textContent = S.checkliste.length ? `${erledigt} von ${S.checkliste.length}` : '';
+  $('#checkl').innerHTML = S.checkliste.map((t, i) => `<button class="${S.check[t] ? 'ok' : ''}" data-a="check" data-i="${i}"><span class="hk">${S.check[t] ? '✓' : ''}</span><span>${esc(t)}</span></button>`).join('')
+    || '<span class="k">Punkte unter ⚙ eintragen.</span>';
 
   $('#log').innerHTML = S.log.map(l => `<div><b>${esc(l.t)}</b>${esc(l.text)}</div>`).join('') || '<div class="leer">Noch nichts passiert.</div>';
+  erinnerung();
 }
 
 /* ---------- Aktionen ---------- */
 function fzNeu() {
   const nr = formatNr($('#neuNr').value); if (!nr) return $('#neuNr').focus();
   if (S.fz.some(f => f.nr === nr)) return hinweis(nr + ' ist schon eingetragen.');
-  S.fz.push({ id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [] });
+  const f = { id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [] };
+  S.fz.push(f); if (nieAmObjekt(f)) S.synAus.push(f.id);
   log(nr + ' eingetragen'); $('#neuNr').value = ''; $('#neuVorschau').textContent = '';
   save(); R(); $('#neuNr').focus();
 }
-function planErstellen() {
-  S.von = $('#von').value; S.bis = $('#bis').value;
+/** Zeitraum am Objekt in diesem Dienst, ohne festen Lapper-Block */
+function bereich() {
   const [da0, db0] = S.dienste[S.schicht] || [];
-  if (!da0 || !db0) return hinweis(`Für den ${S.schicht}dienst sind keine Dienstzeiten eingetragen. Bitte unter ⚙ eintragen oder Daten laden.`);
-  const bw = bewachung(); if (!bw) return hinweis('Bitte zuerst die Öffnungszeit eintragen.');
-  const [bv, bb] = bw, da = minOf(da0), db = minOf(db0);
+  if (!da0 || !db0) return `Für den ${S.schicht}dienst sind keine Dienstzeiten eingetragen. Bitte unter ⚙ eintragen oder Daten laden.`;
+  const bw = bewachung(); if (!bw) return 'Bitte zuerst die Öffnungszeit eintragen.';
+  let [bv, bb] = bw; if (S.synEnde) bb = Math.min(bb, minOf(S.synEnde));
+  const da = minOf(da0), db = minOf(db0);
   const start = Math.max(bv, da), ende = Math.min(bb, db <= da ? db + 1440 : db);
-  if (ende <= start) return hinweis(`Im ${S.schicht}dienst muss das Objekt nicht bewacht werden (Bewachung ${spanne(tOf(bv), tOf(bb))}).`);
-  // fester Block des Lappers am Objekt (kann in den nächsten Dienst hineinreichen)
-  const L = S.objLapper;
-  const bloecke = (L.nr && L.von && L.bis ? [{ a: Math.max(minOf(L.von), bv), b: Math.min(minOf(L.bis), bb), nr: formatNr(L.nr) }] : [])
+  if (ende <= start) return `Im ${S.schicht}dienst muss das Objekt nicht bewacht werden (Bewachung ${spanne(tOf(bv), tOf(bb))}).`;
+  const L = objLapperDef();
+  const bloecke = (L ? [{ a: Math.max(minOf(L.von), bv), b: Math.min(minOf(L.bis), bb), nr: formatNr(L.nr) }] : [])
     .filter(x => x.b > x.a && x.b > start && x.a < ende);
   let frei = [[start, ende]];
   for (const x of bloecke) frei = frei.flatMap(([a, b]) => [[a, Math.min(b, x.a)], [Math.max(a, x.b), b]]).filter(([a, b]) => b > a);
-  const normal = S.fz.filter(f => !istObjLapper(f)).sort((a, b) => nrWert(a) - nrWert(b));   // 31, 32, 33 … in Reihenfolge
-  const gesamt = frei.reduce((s, [a, b]) => s + b - a, 0);
-  if (gesamt > 0 && !normal.length) return hinweis('Erst Einsatzmittel eintragen.');
-  const n = gesamt > 0 ? (S.teile === 'auto' ? Math.min(8, normal.length) : +S.teile) : 0;
-  const go = () => {
-    const plan = [], grenzen = Array.from({ length: n + 1 }, (_, i) => i === n ? gesamt : Math.round(gesamt * i / n / 5) * 5);
-    for (let i = 0; i < n; i++) {
-      let off = 0;
-      for (const [fa, fb] of frei) {
-        const s0 = Math.max(grenzen[i], off), s1 = Math.min(grenzen[i + 1], off + fb - fa);
-        if (s1 > s0) plan.push({ von: tOf(fa + s0 - off), bis: tOf(fa + s1 - off), fz: normal[i % normal.length].id });
-        off += fb - fa;
-      }
+  return { start, ende, bloecke, frei };
+}
+/** freie Zeit gleichmäßig auf die EM verteilen (je EM ein Abschnitt, mindestens MIN_ABSCHNITT Minuten) */
+function verteilen(frei, ems) {
+  const gesamt = frei.reduce((s, [a, b]) => s + b - a, 0); if (gesamt <= 0 || !ems.length) return [];
+  const n = S.teile === 'auto' ? Math.max(1, Math.min(8, ems.length, Math.floor(gesamt / MIN_ABSCHNITT))) : +S.teile;
+  const grenzen = Array.from({ length: n + 1 }, (_, i) => i === n ? gesamt : Math.round(gesamt * i / n / 5) * 5), plan = [];
+  for (let i = 0; i < n; i++) {
+    let off = 0;
+    for (const [fa, fb] of frei) {
+      const s0 = Math.max(grenzen[i], off), s1 = Math.min(grenzen[i + 1], off + fb - fa);
+      if (s1 > s0) plan.push({ von: tOf(fa + s0 - off), bis: tOf(fa + s1 - off), fz: ems[i % ems.length].id });
+      off += fb - fa;
     }
-    for (const x of bloecke) { const f = S.fz.find(f => f.nr === x.nr);
-      plan.push({ von: tOf(x.a), bis: tOf(x.b), fz: f ? f.id : '', label: x.nr + ' (Lapper)', lap: true }); }
-    plan.sort((x, y) => minOf(x.von) - minOf(y.von));
-    S.plan = plan; log(`Vorschlag ${S.schicht}: ${n} Abschnitte` + (bloecke.length ? ' + Lapper ' + bloecke[0].nr : ''));
-    save(); R();
+  }
+  return plan;
+}
+const lapperZeilen = bloecke => bloecke.map(x => { const f = S.fz.find(f => f.nr === x.nr);
+  return { von: tOf(x.a), bis: tOf(x.b), fz: f ? f.id : '', label: x.nr + ' (Lapper)', lap: true }; });
+function planErstellen() {
+  S.von = $('#von').value; S.bis = $('#bis').value;
+  const b = bereich(); if (typeof b === 'string') return hinweis(b);
+  const ems = S.fz.filter(verfuegbar).sort((a, c) => nrWert(a) - nrWert(c));   // 31, 32, 33 …
+  if (b.frei.length && !ems.length) return hinweis('Erst Einsatzmittel eintragen bzw. für das Objekt einplanen.');
+  const go = () => {
+    S.plan = [...verteilen(b.frei, ems), ...lapperZeilen(b.bloecke)].sort((x, y) => minOf(x.von) - minOf(y.von));
+    log(`Vorschlag ${S.schicht}: ${S.plan.length} Zeilen`); save(); R();
   };
   S.plan.length ? frage('Neuen Vorschlag erstellen? Der jetzige Plan wird ersetzt.', go) : go();
 }
+/** Ab jetzt neu und fair verteilen: wer bisher am wenigsten stand, kommt zuerst */
+function neuFair() {
+  const b = bereich(); if (typeof b === 'string') return hinweis(b);
+  const T = Math.ceil(nowMin() / 5) * 5;
+  if (T <= b.start) return planErstellen();
+  if (T >= b.ende) return hinweis('Für heute ist am Objekt nichts mehr zu planen.');
+  const ems = S.fz.filter(verfuegbar);
+  if (!ems.length) return hinweis('Kein Einsatzmittel für das Objekt eingeplant.');
+  const bleibt = S.plan.filter(p => p.lap || minOf(p.von) < T).map(p => !p.lap && minOf(p.bis) > T ? { ...p, bis: tOf(T) } : p);
+  const vorher = bleibt.filter(p => !p.lap && minOf(p.bis) === T).map(p => p.fz);
+  ems.sort((a, c) => (vorher.includes(a.id) - vorher.includes(c.id)) || (gestanden(a) - gestanden(c)) || (nrWert(a) - nrWert(c)));
+  const frei = b.frei.map(([a, c]) => [Math.max(a, T), c]).filter(([a, c]) => c > a);
+  frage(`Ab ${tOf(T)} neu und fair verteilen auf ${ems.map(f => f.nr).join(', ')}?`, () => {
+    S.plan = [...bleibt, ...verteilen(frei, ems)].filter(p => minOf(p.bis) > minOf(p.von)).sort((x, y) => minOf(x.von) - minOf(y.von));
+    log('Objekt ab ' + tOf(T) + ' neu fair geplant'); save(); R();
+  });
+}
+/** Objekt schließt heute früher: jetzt, in 30 Min oder zu einer Uhrzeit */
+function frueherZu() {
+  const d = dialog(`<h3>${esc(objName())} schließt früher</h3><p class="k" style="margin-top:0">Ab wann ist niemand mehr am Objekt nötig?</p>
+    <div class="row" style="margin-bottom:10px"><button class="p" data-x="jetzt">Jetzt</button><button class="p" data-x="30">In 30 Min</button></div>
+    <div class="row"><input type="time" id="feZeit" style="width:120px"><button data-x="zeit">Uhrzeit übernehmen</button></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">${S.synEnde ? '<button data-x="weg">Ende aufheben</button>' : ''}<button data-x="ab">Abbrechen</button></div>`);
+  d.addEventListener('click', e => {
+    const x = e.target.dataset && e.target.dataset.x; if (!x) return;
+    if (x === 'ab') return d.remove();
+    if (x === 'weg') { S.synEnde = ''; log(objName() + ': Ende aufgehoben'); d.remove(); save(); R(); return; }
+    const t = x === 'jetzt' ? hm(new Date()) : x === '30' ? tOf(nowMin() + 30) : d.querySelector('#feZeit').value;
+    if (!t) return;
+    S.synEnde = t; const m = minOf(t);
+    S.plan = S.plan.filter(p => minOf(p.von) < m).map(p => minOf(p.bis) > m ? { ...p, bis: t } : p);
+    log(`${objName()} heute beendet um ${t}`); d.remove(); save(); R();
+  });
+}
 function neuerTag() {
   frage('Neuen Tag beginnen? Einsatzmittel, Plan, Anmerkungen und Verlauf werden geleert. Einstellungen bleiben.', () => {
-    const e = {}; EIN.forEach(k => e[k] = S[k]);
-    S = { ...einLeer(), ...tagLeer(), ...e }; S.schicht = dienstNachUhr(); [S.von, S.bis] = S.oeffnung;
+    const e = {}; EIN.forEach(k => e[k] = S[k]); const z = S.smZeiten;
+    S = { ...einLeer(), ...tagLeer(), ...e, smZeiten: z }; S.schicht = dienstNachUhr(); [S.von, S.bis] = S.oeffnung;
     kopf(); save(); R();
   });
 }
-/** Große, helle Plan-Ansicht zum Abfotografieren – nur Rufnamen, keine Personennamen */
+
+/* ---------- Popups (daneben klicken schließt) ---------- */
+function popup(html, klasse) {
+  const o = document.createElement('div'); o.className = 'ovl';
+  o.innerHTML = `<div class="box ${klasse}">${html}</div>`;
+  o.addEventListener('click', e => { if (e.target === o) o.remove(); });
+  document.body.appendChild(o); return o;
+}
+/** Große, helle Plan-Ansicht zum Abfotografieren – nur Rufnamen */
 function planZeigen() {
   const altSig = new Set((S.planGezeigt || '').split(';')), erstmals = !S.planGezeigt;
   const [y, m, d] = S.datum.split('-').map(Number);
@@ -432,26 +593,41 @@ function planZeigen() {
     const neu = !erstmals && !altSig.has(p.von + '|' + p.bis + '|' + planName(p));
     return `<tr class="${neu ? 'neu' : ''}"><td>${spanne(p.von, p.bis)}</td><td class="em">${esc(p.fz && byId(p.fz) ? byId(p.fz).nr : (p.label || '–').replace(' (Lapper)', ''))}${p.lap ? ' <span style="font-weight:400;font-size:17px">Lapper</span>' : ''}</td><td class="mk">${neu ? 'neu' : ''}</td></tr>`;
   }).join('');
-  const el = document.createElement('div'); el.className = 'foto';
-  el.innerHTML = `<div><div class="fk"><h3>Objektschutz ${esc(S.objekt)}</h3>
+  const o = popup(`<div class="foto"><div class="fk"><h3>Objektschutz ${esc(S.objekt)}</h3>
       <div>${S.schicht}dienst · ${tag} ${pad(d)}.${pad(m)}.${y} · Stand ${hm(new Date())}</div></div>
-    <table><tbody>${zeilen}</tbody></table>
-    <div class="fz"><span>${bw ? 'Bewachung ' + spanne(tOf(bw[0]), tOf(bw[1])) : ''}</span><button>Schließen</button></div></div>`;
-  el.querySelector('button').onclick = () => el.remove();
-  document.body.appendChild(el);
+    <table><tbody>${zeilen}</tbody></table></div>
+    <div class="fuss"><span class="k" style="margin-right:auto;color:#333">${S.synEnde ? 'heute beendet ' + S.synEnde : bw ? 'Bewachung ' + spanne(tOf(bw[0]), tOf(bw[1])) : ''}</span><button data-x="zu">Schließen</button></div>`, 'hell');
+  o.querySelector('[data-x=zu]').onclick = () => o.remove();
   S.planGezeigt = planSig(); log('Plan angezeigt'); save(); R();
 }
 
+/* ---------- Erinnerung 15 Min vor dem Wechsel am Objekt ---------- */
+let gemeldet = new Set();
+function erinnerung() {
+  const n = nowMin(), i = S.plan.findIndex(p => minOf(p.von) > n && minOf(p.von) - n <= ERINNERUNG), p = S.plan[i];
+  const alt = $('.toast');
+  if (!p) { if (alt) alt.remove(); return; }
+  const key = S.datum + '|' + p.von + '|' + planName(p);
+  if (S.toastWeg.includes(key)) { if (alt) alt.remove(); return; }
+  const vor = i > 0 && S.plan[i - 1].bis === p.von ? S.plan[i - 1] : null, rest = minOf(p.von) - n;
+  const text = `🏠 In ${rest} Min Wechsel ${objName()} ${p.von}: ${vor ? planName(vor) + ' → ' : ''}${planName(p)}`;
+  const t = alt || document.createElement('div');
+  t.className = 'toast'; t.innerHTML = `<span>${esc(text)}</span><button data-a="toastweg" data-k="${esc(key)}" title="wegklicken">✕</button>`;
+  if (!alt) document.body.appendChild(t);
+  if (!gemeldet.has(key) && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('Innendienst-Panel', { body: text.replace('🏠 ', '') }); } catch (e) {}
+  }
+  gemeldet.add(key);
+}
+
 /* ---------- Infolisten Cebius ---------- */
-const DIENST_KURZ = { 'Früh': 'FD', 'Spät': 'SD', 'Nacht': 'ND' };
 const geschlecht = name => /in$/i.test(name.trim().split(/\s+/).pop() || '') ? 'w' : 'm';   // PKin, PHKin … → w
 function cebiusBloecke() {
   const [, m, d] = S.datum.split('-');
   return S.fz.filter(f => f.bes.length).sort((a, b) => nrWert(a) - nrWert(b)).map(f => {
-    const nr = String(f.nr).split('/').pop().replace(/\D/g, '');
-    const kopf = `${d}.${m} ${DIENST_KURZ[S.schicht] || ''} F${nr.slice(-1)} (${f.bes.map(geschlecht).join('/')})`;
+    const kopf = `${d}.${m} ${DIENST_KURZ[S.schicht] || ''} F${endziffer(f)} (${f.bes.map(geschlecht).join('/')})`;
     const zeilen = f.bes.map(n => telVon(n) ? `${n}, ${telVon(n)}` : n);
-    return { f, text: kopf + '\n\n' + zeilen.join('\n'), ohne: f.bes.filter(n => !telVon(n)) };
+    return { f, text: kopf + '\n' + zeilen.join('\n'), ohne: f.bes.filter(n => !telVon(n)) };
   });
 }
 async function kopieren(text, knopf) {
@@ -460,27 +636,143 @@ async function kopieren(text, knopf) {
     const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
     try { ok = document.execCommand('copy'); } catch (e2) {} t.remove();
   }
-  if (knopf) { const alt = knopf.textContent; knopf.textContent = ok ? 'kopiert ✓' : 'bitte markieren'; setTimeout(() => knopf.textContent = alt, 1500); }
+  if (knopf) { const a = knopf.textContent; knopf.textContent = ok ? 'kopiert ✓' : 'bitte markieren'; setTimeout(() => knopf.textContent = a, 1500); }
 }
-/** Leer = alles besetzt; sonst Hinweistext, was noch fehlt */
 function cebiusFehlt() {
-  if (!S.fz.length) return 'erst Einsatzmittel eintragen';
+  if (!S.fz.length) return 'Infolisten: erst Einsatzmittel eintragen';
   const leer = S.fz.filter(f => !f.bes.length).sort((a, b) => nrWert(a) - nrWert(b)).map(f => f.nr);
-  return leer.length ? 'erst alle besetzen – fehlt: ' + leer.join(', ') : '';
+  return leer.length ? 'Infolisten: erst alle besetzen – fehlt: ' + leer.join(', ') : '';
 }
 function cebiusZeigen() {
   const fehlt = cebiusFehlt();
-  if (fehlt) return hinweis('Die Infolisten werden erst erstellt, wenn alle Einsatzmittel eine Besatzung haben (' + fehlt.replace('erst alle besetzen – ', '') + ').');
-  const bl = cebiusBloecke(), alles = bl.map(b => b.text).join('\n\n\n');
-  const ohne = bl.flatMap(b => b.ohne);
-  const el = document.createElement('div'); el.className = 'ceb';
-  el.innerHTML = `<div><h3>Infolisten Cebius</h3>
-    <div class="leiste"><button data-k="alle">Alles kopieren</button><button data-k="zu">Schließen</button></div>
+  if (fehlt) return hinweis('Die Infolisten werden erst erstellt, wenn alle Einsatzmittel eine Besatzung haben (' + fehlt.replace(/^Infolisten: (erst alle besetzen – )?/, '') + ').');
+  const bl = cebiusBloecke(), alles = bl.map(b => b.text).join('\n\n\n'), ohne = bl.flatMap(b => b.ohne);
+  const o = popup(`<div class="ceb"><h3>Infolisten Cebius</h3>
     ${ohne.length ? `<div class="warn">Ohne Telefonnummer: ${esc(ohne.join(', '))} – unter ⚙ Personal ergänzen.</div>` : ''}
-    ${bl.map((b, i) => `<div class="cb"><pre>${esc(b.text)}</pre><button data-k="${i}">kopieren</button></div>`).join('') || '<p>Noch keine Einsatzmittel mit Besatzung eingetragen.</p>'}</div>`;
-  el.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.k; if (k === undefined) return;
-    if (k === 'zu') return el.remove(); kopieren(k === 'alle' ? alles : bl[+k].text, e.target); });
-  document.body.appendChild(el);
+    ${bl.map((b, i) => `<div class="cb"><pre>${esc(b.text)}</pre><button data-k="${i}">kopieren</button></div>`).join('')}</div>
+    <div class="fuss"><button data-k="alle">Alles kopieren</button><button data-k="zu">Schließen</button></div>`, 'hell');
+  o.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.k; if (k === undefined) return;
+    if (k === 'zu') return o.remove(); kopieren(k === 'alle' ? alles : bl[+k].text, e.target); });
+}
+
+/* ---------- Stärkemeldung für die Leitstelle ---------- */
+const dz = () => S.dienste[S.schicht] || ['', ''];
+const smZeit = (label, def) => (S.smZeiten[S.schicht + '|' + label] || def || dz()).slice();   // Kopie, sonst teilen sich alle Zeilen eine Zeit
+const smLabel = bez => `${DIENST_PRAEFIX[S.schicht] || ''}-${bez}`;
+const emLabel = f => (S.emBez || 'F{n}').replace('{n}', endziffer(f));
+function smStand() {
+  const sm = S.sm && S.sm.datum === S.datum && S.sm.schicht === S.schicht ? S.sm : { datum: S.datum, schicht: S.schicht, fn: {}, em: {}, lap: {}, prak: [], zusatz: [], zusatzJa: false };
+  S.funktionen.forEach(fk => { if (!sm.fn[fk.k]) sm.fn[fk.k] = { name: '', zeit: smZeit(fk.bez) }; });
+  S.fz.filter(f => !istLapper(f)).forEach(f => { if (!sm.em[f.id]) sm.em[f.id] = { zeit: smZeit(emLabel(f)) }; });
+  S.lapperListe.forEach(l => { if (!sm.lap[l.nr]) { const f = S.fz.find(f => f.nr === formatNr(l.nr));
+    sm.lap[l.nr] = { an: !!f, n1: '', n2: '', zeit: smZeit(l.bez, l.von && l.bis ? [l.von, l.bis] : null) }; } });
+  S.sm = sm; return sm;
+}
+/** Zeilen der Stärkemeldung: Bezeichnung + Personen mit Zeiten */
+function smZeilen() {
+  const sm = smStand(), z = [], tz = t => `${t[0] || '?'}-${t[1] || '?'}`;
+  S.funktionen.forEach(fk => { const v = sm.fn[fk.k]; if (v && v.name.trim()) z.push({ bez: fk.bez, f: !!fk.fuehrung, p: [{ n: smName(v.name.trim()), z: tz(v.zeit) }] }); });
+  S.fz.filter(f => !istLapper(f) && f.bes.length).sort((a, b) => nrWert(a) - nrWert(b)).forEach(f =>
+    z.push({ bez: emLabel(f), p: f.bes.map(n => ({ n: smName(n), z: tz(sm.em[f.id].zeit) })) }));
+  S.lapperListe.forEach(l => { const v = sm.lap[l.nr]; if (!v || !v.an) return;
+    const f = S.fz.find(f => f.nr === formatNr(l.nr)), namen = f ? f.bes : [v.n1, v.n2].map(x => x.trim()).filter(Boolean);
+    if (namen.length) z.push({ bez: l.bez || 'Lap', p: namen.map(n => ({ n: smName(n), z: tz(v.zeit) })) }); });
+  const pr = sm.prak.filter(p => p.name.trim());
+  if (pr.length) z.push({ bez: S.prakBez || 'Prak', prak: true, p: pr.map(p => ({ n: smName(p.name.trim()), z: tz(p.zeit), nz: p.wagen })) });
+  if (sm.zusatzJa) sm.zusatz.filter(w => w.bez.trim() && (w.n1.trim() || w.n2.trim())).forEach(w =>
+    z.push({ bez: w.bez.trim(), p: [w.n1, w.n2].map(x => x.trim()).filter(Boolean).map(n => ({ n: smName(n), z: tz(w.zeit) })) }));
+  z.forEach(r => r.label = smLabel(r.bez));
+  return z.sort((a, b) => a.label.localeCompare(b.label, 'de'));
+}
+/** Stärke: Führungskräfte : übrige Beamte (ohne Praktikanten) */
+function staerke(z) {
+  const f = new Set(z.filter(r => r.f).flatMap(r => r.p.map(p => p.n)));
+  const b = new Set(z.filter(r => !r.f && !r.prak).flatMap(r => r.p.map(p => p.n)).filter(n => !f.has(n)));
+  return `${f.size}:${b.size}`;
+}
+function staerkeZeigen() {
+  const sm = smStand(); save();
+  const ez = (pfad, t) => `<input type="time" data-sm="${pfad}.0" value="${esc(t[0])}"><input type="time" data-sm="${pfad}.1" value="${esc(t[1])}">`;
+  const opt = (w, v) => `<option ${w === v ? 'selected' : ''}>${esc(v)}</option>`;
+  const emOpts = S.fz.filter(f => !istLapper(f)).sort((a, b) => nrWert(a) - nrWert(b)).map(emLabel);
+  const html = `<div class="sm"><h3>Stärkemeldung ${datumDE()} · ${S.schicht}dienst</h3>
+    <div class="k">Wer übernimmt heute welche Funktion? Leer lassen = keiner. Krank, Urlaub und Fortbildung werden nicht abgefragt.</div>
+    <h4>Funktionen</h4>
+    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.k)}<small>${esc(smLabel(fk.bez))}${fk.fuehrung ? ' · Führung' : ''}</small></div>
+      <input class="nm" list="pliste" placeholder="keiner" data-sm="fn.${esc(fk.k)}.name" value="${esc(sm.fn[fk.k].name)}">${ez('fn.' + fk.k + '.zeit', sm.fn[fk.k].zeit)}</div>`).join('')}
+    <h4>Einsatzmittel</h4>
+    ${S.fz.filter(f => !istLapper(f)).sort((a, b) => nrWert(a) - nrWert(b)).map(f => `<div class="z"><div class="lb">${esc(emLabel(f))}<small>${esc(f.nr)}</small></div>
+      <div class="nm">${f.bes.length ? esc(f.bes.join(', ')) : '<span class="k">keine Besatzung</span>'}</div>${ez('em.' + f.id + '.zeit', sm.em[f.id].zeit)}</div>`).join('') || '<div class="k">Keine Einsatzmittel eingetragen.</div>'}
+    <h4>Lapper</h4>
+    ${S.lapperListe.map(l => { const v = sm.lap[l.nr], f = S.fz.find(f => f.nr === formatNr(l.nr));
+      return `<div class="z vier"><div class="lb"><label><input type="checkbox" style="width:auto" data-sm="lap.${esc(l.nr)}.an" ${v.an ? 'checked' : ''}> ${esc(formatNr(l.nr))}</label><small>${esc(smLabel(l.bez || 'Lap'))}</small></div>
+        ${f ? `<div class="nm" style="grid-column:span 2">${f.bes.length ? esc(f.bes.join(', ')) : '<span class="k">Besatzung in der Kachel eintragen</span>'}</div>`
+            : `<input class="nm" list="pliste" placeholder="Name 1" data-sm="lap.${esc(l.nr)}.n1" value="${esc(v.n1)}"><input class="nm" list="pliste" placeholder="Name 2" data-sm="lap.${esc(l.nr)}.n2" value="${esc(v.n2)}">`}
+        ${ez('lap.' + l.nr + '.zeit', v.zeit)}</div>`; }).join('') || '<div class="k">Keine Lapper unter ⚙ eingetragen.</div>'}
+    <h4>Praktikanten</h4>
+    ${sm.prak.map((p, i) => `<div class="z vier"><div class="lb">Praktikant/in<small><button class="klein" data-x="prakweg" data-i="${i}">entfernen</button></small></div>
+      <input class="nm" placeholder="Nachname, Vorname" data-sm="prak.${i}.name" value="${esc(p.name)}">
+      <select data-sm="prak.${i}.wagen"><option value="">Wagen</option>${emOpts.map(w => opt(p.wagen, w)).join('')}</select>${ez('prak.' + i + '.zeit', p.zeit)}</div>`).join('')}
+    <button class="klein" data-x="prakneu">+ Praktikant/in</button>
+    <h4>Zusatzwagen heute?</h4>
+    <div class="jn"><button data-x="zj0" class="${sm.zusatzJa ? '' : 'an'}">Nein</button><button data-x="zj1" class="${sm.zusatzJa ? 'an' : ''}">Ja</button></div>
+    ${sm.zusatzJa ? sm.zusatz.map((w, i) => `<div class="z vier" style="margin-top:6px"><input placeholder="Bezeichnung, z. B. F4" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
+      <input class="nm" list="pliste" placeholder="Name 1" data-sm="zusatz.${i}.n1" value="${esc(w.n1)}"><input class="nm" list="pliste" placeholder="Name 2" data-sm="zusatz.${i}.n2" value="${esc(w.n2)}">${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '<button class="klein" data-x="zusatzneu" style="margin-top:4px">+ weiterer Zusatzwagen</button>' : ''}
+    <div class="fuss"><span class="staerke" id="smSt">Stärke ${staerke(smZeilen())}</span>
+      <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF erstellen</button><button class="g" data-x="mail">Outlook öffnen</button></div></div>`;
+  const vorhanden = document.querySelector('.ovl .sm');
+  const o = vorhanden ? vorhanden.closest('.ovl') : popup('', 'dunkel');
+  const scroll = o.querySelector('.box').scrollTop; o.querySelector('.box').innerHTML = html; o.querySelector('.box').scrollTop = scroll;
+  if (!vorhanden) {
+    o.addEventListener('input', smEingabe); o.addEventListener('change', smEingabe);
+    o.addEventListener('click', e => {
+      const x = e.target.dataset && e.target.dataset.x; if (!x) return;
+      const s = smStand();
+      if (x === 'zu') return o.remove();
+      if (x === 'pdf') return smDrucken();
+      if (x === 'mail') return smMail();
+      if (x === 'prakneu') s.prak.push({ name: '', wagen: '', zeit: smZeit(S.prakBez || 'Prak') });
+      if (x === 'prakweg') s.prak.splice(+e.target.dataset.i, 1);
+      if (x === 'zj0') s.zusatzJa = false;
+      if (x === 'zj1') { s.zusatzJa = true; if (!s.zusatz.length) s.zusatz.push({ bez: '', n1: '', n2: '', zeit: smZeit('') }); }
+      if (x === 'zusatzneu') s.zusatz.push({ bez: '', n1: '', n2: '', zeit: smZeit('') });
+      save(); staerkeZeigen();
+    });
+  }
+}
+function smEingabe(e) {
+  const pfad = e.target.dataset && e.target.dataset.sm; if (!pfad) return;
+  const teile = pfad.split('.'), last = teile.pop(); let o = smStand();
+  teile.forEach(t => o = o[t]);
+  o[last] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  // Zeiten für das nächste Mal merken
+  if (/\.zeit\.[01]$/.test(pfad)) {
+    const [art, k] = pfad.split('.'), z = o;
+    const lab = art === 'fn' ? S.funktionen.find(f => f.k === k)?.bez : art === 'em' ? emLabel(byId(k) || { nr: '' }) : art === 'lap' ? S.lapperListe.find(l => l.nr === k)?.bez : art === 'prak' ? (S.prakBez || 'Prak') : '';
+    if (lab) S.smZeiten[S.schicht + '|' + lab] = z.slice();
+  }
+  save(); const st = $('#smSt'); if (st) st.textContent = 'Stärke ' + staerke(smZeilen());
+}
+function smDrucken() {
+  const z = smZeilen();
+  if (!z.length) return hinweis('Noch keine Angaben für die Stärkemeldung.');
+  $('#smDruck').innerHTML = `<div class="kopf"><div class="titel">Stärkemeldung des <b>${datumDE()}</b>${S.dienststelle ? `, <span>${esc(S.dienststelle)}</span>` : ''}</div></div>
+    <div class="st">${staerke(z)}</div>
+    <table><tbody>${z.map(r => `<tr><td class="l">${esc(r.label)}</td><td class="r">${r.p.map((p, i) =>
+      `<div class="e">${i + 1} ${esc(p.n)}<span class="z">${esc(p.z)}</span>${p.nz ? `<span class="nz">${esc(p.nz)}</span>` : ''}</div>`).join('')}</td></tr>`).join('')}</tbody></table>`;
+  const titel = document.title; document.title = `Stärkemeldung ${datumDE()}`;
+  document.body.classList.add('druck');
+  const fertig = () => { document.body.classList.remove('druck'); document.title = titel; window.removeEventListener('afterprint', fertig); };
+  window.addEventListener('afterprint', fertig);
+  setTimeout(() => { window.print(); setTimeout(fertig, 500); }, 50);
+}
+function smMail() {
+  if (!S.leitstelleMail) return hinweis('Keine Mail-Adresse der Leitstelle eingetragen (⚙ Einstellungen).');
+  const si = smStand().fn.SI, siN = si && si.name.trim(), e = siN ? personZu(siN) : null;
+  const gruss = siN ? `\n${e && personVorname(e) ? personVorname(e) + ' ' : ''}${siN}` : '';
+  const betreff = `Stärkemeldung ${datumDE()}${S.betreffZusatz ? ' ' + S.betreffZusatz : ''}`;
+  const text = `Hallo,\n\nanbei die Stärkemeldung für den ${datumDE()} (${S.schicht}dienst)${S.betreffZusatz ? ', ' + S.betreffZusatz : ''}.\n\nMit freundlichen Grüßen${gruss}`;
+  location.href = `mailto:${S.leitstelleMail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
 }
 
 /* ---------- Laden und Sichern der Einstellungen ---------- */
@@ -491,29 +783,31 @@ async function dateiLesen(file) {
     const txt = new TextDecoder('latin1').decode(buf);
     const pos = txt.indexOf(MARKE);
     let json;
-    if (pos >= 0) {   // PDF mit eingebetteten Ladedaten
+    if (pos >= 0) {
       const b64 = txt.slice(pos + MARKE.length).match(/^[A-Za-z0-9+/=]+/)[0];
       json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
     } else json = new TextDecoder().decode(buf);
-    const o = JSON.parse(json), d = o.daten || o;
+    const o = JSON.parse(json), d = { ...(o.daten || o) };
+    if (!d.lapperListe && d.lapper) d.lapperListe = lapperAlt(d);
     if (!EIN.some(k => k in d)) throw new Error('keine Einstellungen');
     const teile = [d.personal && d.personal.length + ' Namen', d.dienste && 'Dienstzeiten', d.objekt && 'Objekt ' + d.objekt,
-                   d.praefix && 'Präfix ' + d.praefix, d.lapper && d.lapper.length && 'Lapper'].filter(Boolean).join(', ');
+                   d.lapperListe && d.lapperListe.length && d.lapperListe.length + ' Lapper', d.leitstelleMail && 'Leitstelle'].filter(Boolean).join(', ');
     frage(`Einstellungen aus „${file.name}“ übernehmen? (${teile}) Die bisherigen Einstellungen auf diesem Rechner werden ersetzt.`, () => {
       const leer = einLeer();
-      EIN.forEach(k => { if (d[k] !== undefined) S[k] = (k === 'dienste' || k === 'objLapper') ? { ...leer[k], ...d[k] } : d[k]; });
+      EIN.forEach(k => { if (d[k] !== undefined) S[k] = k === 'dienste' ? { ...leer.dienste, ...d[k] } : d[k]; });
+      S.fz.forEach(f => { if (nieAmObjekt(f) && !S.synAus.includes(f.id)) S.synAus.push(f.id); });
       S.schicht = dienstNachUhr(); if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
       log('Einstellungen geladen aus ' + file.name); kopf(); save(); R();
       document.querySelectorAll('.dlg').forEach(x => x.remove());
     });
   } catch (e) {
-    hinweis('Diese Datei enthält keine lesbaren Planer-Daten. Bitte die Daten-PDF oder eine gesicherte JSON-Datei wählen (die PDF nicht mit einem anderen Programm neu speichern).');
+    hinweis('Diese Datei enthält keine lesbaren Daten. Bitte die Daten-PDF oder eine gesicherte JSON-Datei wählen (die PDF nicht mit einem anderen Programm neu speichern).');
   }
 }
 function sichern() {
   const daten = {}; EIN.forEach(k => daten[k] = S[k]);
-  const blob = new Blob([JSON.stringify({ typ: 'Innendienst-Planer Einstellungen', version: 1, stand: heute(), daten }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Innendienst-Planer Einstellungen.json';
+  const blob = new Blob([JSON.stringify({ typ: 'Innendienst-Panel Einstellungen', version: 2, stand: heute(), daten }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Innendienst-Panel Einstellungen.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $('#datei').addEventListener('change', e => { if (e.target.files[0]) dateiLesen(e.target.files[0]); });
@@ -528,21 +822,31 @@ function hinweis(t) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><di
   d.querySelector('button').onclick = () => d.remove(); }
 function frage(t, ok) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`);
   const [nein, ja] = d.querySelectorAll('button'); nein.onclick = () => d.remove(); ja.onclick = () => { d.remove(); ok(); }; }
+const lapperText = () => S.lapperListe.map(l => [l.nr, l.bez, l.von && l.bis ? `${l.von}-${l.bis}` : '', l.objekt ? 'Objekt' : ''].filter(Boolean).join(', ')).join('\n');
+const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führung' : ''].filter(Boolean).join(', ')).join('\n');
 function einstellungen() {
   const zeit = (id, v) => `<input type="time" id="${id}" value="${esc(v || '')}">`;
   dialog(`<h3>⚙ Einstellungen</h3>
-    <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern">Als Datei sichern</button></div>
+    <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern">Als Datei sichern</button>
+      ${'Notification' in window && Notification.permission !== 'granted' ? '<button data-a="benachr">🔔 Systemmeldungen erlauben</button>' : ''}</div>
     <div class="feld"><label>Rufnamen-Präfix (31 → Präfix/31)</label><input id="eP" maxlength="2" inputmode="numeric" value="${esc(S.praefix)}"></div>
     ${DIENST_NAMEN.map(k => `<div class="feld"><label>${k}dienst von – bis</label><div class="zwei">${zeit('eD' + k + '0', S.dienste[k][0])}${zeit('eD' + k + '1', S.dienste[k][1])}</div></div>`).join('')}
     <div class="feld"><label>Objekt (Bezeichnung)</label><input id="eO" value="${esc(S.objekt)}"></div>
     <div class="feld"><label>Übliche Öffnung des Objekts von – bis</label><div class="zwei">${zeit('eOe0', S.oeffnung[0])}${zeit('eOe1', S.oeffnung[1])}</div></div>
     <div class="feld"><label>Bewachung vor und nach der Öffnung (Minuten)</label><input id="ePu" type="number" min="0" max="180" step="5" value="${esc(S.puffer)}"></div>
-    <div class="feld"><label>Lapper-Rufnamen (durch Komma getrennt)</label><input id="eL" value="${esc(S.lapper.join(', '))}"></div>
-    <div class="feld"><label>Lapper mit festem Block am Objekt: Rufname, von – bis</label><div class="zwei" style="grid-template-columns:1fr 1fr 1fr">
-      <input id="eLn" inputmode="numeric" value="${esc(S.objLapper.nr)}">${zeit('eLv', S.objLapper.von)}${zeit('eLb', S.objLapper.bis)}</div></div>
+    <div class="feld"><label>Nie am Objekt (Rufnamen, durch Komma getrennt)</label><input id="eNie" value="${esc(S.nieObjekt.join(', '))}"></div>
+    <div class="feld"><label>Lapper – eine Zeile je Lapper: „Rufname, Bezeichnung, von-bis, Objekt“ („Objekt“ = fester Block am Objekt)</label><textarea id="eLap" style="min-height:80px">${esc(lapperText())}</textarea></div>
     <div class="feld"><label>Objekt: übrige Zeit aufteilen in</label><select id="eT">
       ${['auto', '2', '3', '4', '5', '6', '7', '8'].map(v => `<option value="${v}" ${String(S.teile) === v ? 'selected' : ''}>${v === 'auto' ? 'automatisch (je EM 1)' : v + ' Teile'}</option>`).join('')}</select></div>
-    <div class="feld"><label>Personal – eine Zeile pro Person: „Name Dienstgrad, Telefonnummer“ (Nummer bekommt automatisch drei Nullen vorne)</label><textarea id="eN" style="min-height:200px">${esc(S.personal.join('\n'))}</textarea></div>
+    <div class="feld"><label>Personal – eine Zeile pro Person: „Name Dienstgrad, Telefonnummer, Vorname“ (Nummer bekommt automatisch drei Nullen vorne)</label><textarea id="eN" style="min-height:200px">${esc(S.personal.join('\n'))}</textarea></div>
+    <div class="feld"><label>Checkliste – ein Punkt pro Zeile (wird bei „Neuer Tag“ zurückgesetzt)</label><textarea id="eCk" style="min-height:80px">${esc(S.checkliste.join('\n'))}</textarea></div>
+    <h3 style="margin-top:16px">Stärkemeldung</h3>
+    <div class="feld"><label>Dienststelle in der Überschrift</label><input id="eDs" value="${esc(S.dienststelle)}"></div>
+    <div class="feld"><label>Funktionen – eine Zeile je Funktion: „Kürzel, Bezeichnung, Führung“ („Führung“ zählt als Führungskraft)</label><textarea id="eFk" style="min-height:110px">${esc(funktText())}</textarea></div>
+    <div class="zwei"><div class="feld"><label>Einsatzmittel ({n} = letzte Ziffer)</label><input id="eEm" value="${esc(S.emBez)}"></div>
+      <div class="feld"><label>Praktikanten</label><input id="ePr" value="${esc(S.prakBez)}"></div></div>
+    <div class="feld"><label>Mail-Adresse der Leitstelle</label><input id="eMl" type="email" value="${esc(S.leitstelleMail)}"></div>
+    <div class="feld"><label>Zusatz im Betreff (Dienststelle)</label><input id="eBz" value="${esc(S.betreffZusatz)}"></div>
     <div class="k" style="margin-bottom:10px">Alles hier bleibt nur im Browser dieses Rechners und wird nirgends hochgeladen.</div>
     <div class="row" style="justify-content:flex-end"><button data-x="ab">Abbrechen</button><button class="p" data-x="sp">Speichern</button></div>`, d => {
     const v = id => d.querySelector('#' + id).value.trim();
@@ -551,11 +855,19 @@ function einstellungen() {
       S.praefix = v('eP').replace(/\D/g, '').slice(0, 2);
       DIENST_NAMEN.forEach(k => S.dienste[k] = [v('eD' + k + '0'), v('eD' + k + '1')]);
       S.objekt = v('eO'); S.oeffnung = [v('eOe0'), v('eOe1')]; S.puffer = +v('ePu') || 0;
-      S.lapper = v('eL').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
-      S.objLapper = { nr: v('eLn').replace(/\D/g, ''), von: v('eLv'), bis: v('eLb') };
+      S.nieObjekt = v('eNie').split(/[,;\s]+/).filter(Boolean);
+      S.lapperListe = v('eLap').split('\n').map(z => z.split(',').map(x => x.trim())).filter(z => z[0]).map(z => {
+        const zt = z.find(x => /^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$/.test(x)), [a, b] = zt ? zt.split('-').map(x => x.trim().padStart(5, '0')) : ['', ''];
+        return { nr: z[0].replace(/\D/g, ''), bez: z[1] && z[1] !== zt && !/^objekt$/i.test(z[1]) ? z[1] : 'Lap', von: a, bis: b, objekt: z.some(x => /^objekt$/i.test(x)) }; });
       S.teile = v('eT');
       S.personal = d.querySelector('#eN').value.split('\n').map(x => x.trim()).filter(Boolean)
-        .map(x => { const t = normTel(personTelRoh(x)); return t ? personName(x) + ', ' + t : personName(x); });
+        .map(x => [personName(x), normTel(personTelRoh(x)), personVorname(x)].filter(Boolean).join(', '));
+      S.dienststelle = v('eDs');
+      S.funktionen = v('eFk').split('\n').map(z => z.split(',').map(x => x.trim())).filter(z => z[0])
+        .map(z => ({ k: z[0], bez: z[1] && !/^führung$/i.test(z[1]) ? z[1] : z[0], fuehrung: z.some(x => /^führung$/i.test(x)) }));
+      S.checkliste = d.querySelector('#eCk').value.split('\n').map(x => x.trim()).filter(Boolean);
+      S.emBez = v('eEm') || 'F{n}'; S.prakBez = v('ePr') || 'Prak'; S.leitstelleMail = v('eMl'); S.betreffZusatz = v('eBz');
+      S.fz.forEach(f => { if (nieAmObjekt(f) && !S.synAus.includes(f.id)) S.synAus.push(f.id); });
       if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
       d.remove(); kopf(); save(); R();
     };
@@ -564,7 +876,6 @@ function einstellungen() {
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', e => {
-  // Klick außerhalb der offenen Namensliste schließt sie
   if (wahlFz && !e.target.closest('.bwahl') && !e.target.closest('[data-a="besauf"]')) { wahlFz = null; wahlText = ''; R(); }
   const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
   const f = byId(b.dataset.id);
@@ -572,7 +883,10 @@ document.addEventListener('click', e => {
     case 'laden': return ladenStarten();
     case 'sichern': return sichern();
     case 'einst': return einstellungen();
+    case 'benachr': if ('Notification' in window) Notification.requestPermission().then(() => { b.remove(); }); return;
     case 'cebius': return cebiusZeigen();
+    case 'staerke': return staerkeZeigen();
+    case 'toastweg': S.toastWeg.push(b.dataset.k); S.toastWeg = S.toastWeg.slice(-50); b.closest('.toast').remove(); save(); return;
     case 'plus': f.einsaetze++; f.letzter = Date.now(); log(f.nr + ': Einsatz +1 (' + f.einsaetze + '. heute)'); break;
     case 'minus': if (f.einsaetze > 0) { f.einsaetze--; log(f.nr + ': Einsatz −1'); } break;
     case 'essen': f.gegessen = !f.gegessen; log(f.nr + (f.gegessen ? ' hat gegessen' : ': Essen zurückgenommen')); break;
@@ -582,6 +896,15 @@ document.addEventListener('click', e => {
       if (wahlFz) { const i = document.querySelector('[data-a="bsuch"]'); if (i) i.focus(); }
       return; }
     case 'beswahl': return besHinzu(f, b.dataset.n);
+    case 'verf': {
+      const aus = S.synAus.includes(f.id);
+      S.synAus = aus ? S.synAus.filter(x => x !== f.id) : [...S.synAus, f.id];
+      log(f.nr + (aus ? ' wieder am Objekt einplanen' : ' am Objekt verhindert'));
+      break; }
+    case 'fair': return neuFair();
+    case 'check': { const t = S.checkliste[+b.dataset.i]; S.check[t] = S.check[t] ? '' : hm(new Date());
+      log(t + (S.check[t] ? ' ✓' : ' – zurückgenommen')); break; }
+    case 'frueh': return frueherZu();
     case 'sdel': { const sw = f.schreib.find(s => s.id === b.dataset.s);
       return frage(`Schreibarbeit „${sw.t}“ bei ${f.nr} löschen?`, () => {
         f.schreib = f.schreib.filter(s => s !== sw); log(f.nr + ': Schreibarbeit gelöscht: ' + sw.t); save(); R(); }); }
@@ -593,17 +916,24 @@ document.addEventListener('click', e => {
     case 'pdel': { const i = +b.dataset.i, p = S.plan[i];
       return frage(`Zeile ${spanne(p.von, p.bis)} ${planName(p)} löschen?`, () => { S.plan.splice(i, 1); save(); R(); }); }
     case 'fzdel': return frage(f.nr + ' entfernen?', () => {
-      S.fz = S.fz.filter(x => x !== f); S.plan.forEach(p => { if (p.fz === f.id) p.fz = ''; }); log(f.nr + ' entfernt'); save(); R(); });
+      S.fz = S.fz.filter(x => x !== f); S.synAus = S.synAus.filter(x => x !== f.id);
+      S.plan.forEach(p => { if (p.fz === f.id) p.fz = ''; }); log(f.nr + ' entfernt'); save(); R(); });
     default: return;
   }
   save(); R();
 });
 document.addEventListener('change', e => {
-  const el = e.target, f = byId(el.dataset.id);
+  const el = e.target; if (el.closest && el.closest('.sm')) return;
+  const f = byId(el.dataset.id);
   if (el.dataset.a === 'sdone') { const s = f.schreib.find(x => x.id === el.dataset.s); s.done = el.checked; if (el.checked) log(f.nr + ' hat geschrieben: ' + s.t); }
-  else if (el.dataset.a === 'slot') { S.plan[+el.dataset.i].fz = el.value; }
+  else if (el.dataset.a === 'slot') {
+    // keine Doppelbesetzung: steht das EM schon in einer späteren Zeile, werden die beiden getauscht
+    const i = +el.dataset.i, p = S.plan[i], neu = el.value, vorher = p.fz;
+    if (neu && !p.lap) { const j = S.plan.findIndex((q, k) => k !== i && !q.lap && q.fz === neu && minOf(q.bis) > nowMin());
+      if (j >= 0) { S.plan[j].fz = vorher; log(`Objekt: ${byId(neu)?.nr || ''} und ${byId(vorher)?.nr || 'offen'} getauscht`); } }
+    p.fz = neu;
+  }
   else if ((el.dataset.a === 'pvon' || el.dataset.a === 'pbis') && el.value) {
-    // Zeit ändern; die angrenzende Zeile rückt mit, wenn sie direkt anschloss
     const i = +el.dataset.i, p = S.plan[i], k = el.dataset.a === 'pvon' ? 'von' : 'bis', alt = p[k];
     p[k] = el.value;
     const nb = k === 'bis' ? S.plan[i + 1] : S.plan[i - 1], nk = k === 'bis' ? 'von' : 'bis';
@@ -624,13 +954,12 @@ document.addEventListener('keydown', e => {
     const neu = document.querySelector(`[data-a="sneu"][data-id="${f.id}"]`); if (neu) neu.focus();
   }
   if (e.key === 'Enter' && el.dataset && el.dataset.a === 'bsuch') {
-    // Enter: genau ein Treffer → diesen Namen, sonst der eingetippte Text als Freitext
     const t = el.value.trim(); if (!t) return;
     const tr = treffer(), genau = tr.find(n => n.toLowerCase() === t.toLowerCase());
     return besHinzu(byId(el.dataset.id), genau || (tr.length === 1 ? tr[0] : t));
   }
   if (e.key === 'Enter' && el.id === 'neuNr') fzNeu();
-  if (e.key === 'Escape') { document.querySelectorAll('.foto,.dlg,.ceb').forEach(x => x.remove()); if (wahlFz) { wahlFz = null; wahlText = ''; R(); } }
+  if (e.key === 'Escape') { const top = [...document.querySelectorAll('.dlg,.ovl')].pop(); if (top) top.remove(); else if (wahlFz) { wahlFz = null; wahlText = ''; R(); } }
 });
 document.addEventListener('input', e => {
   if (e.target.dataset && e.target.dataset.a === 'bsuch') { wahlText = e.target.value; const l = $('#bliste'); if (l) l.innerHTML = bListe(byId(e.target.dataset.id)); }
@@ -650,7 +979,10 @@ $('#notiz').addEventListener('input', e => { S.notiz = e.target.value; save(); }
 
 Object.assign(window, { fzNeu, planErstellen, neuerTag, einstellungen });
 kopf(); save(); R();
-setInterval(() => { if (!wahlFz && !document.querySelector('input:focus,select:focus,textarea:focus,.dlg')) R(); else $('#uhr').textContent = hm(new Date()); }, 30000);
+setInterval(() => {
+  if (!wahlFz && !document.querySelector('input:focus,select:focus,textarea:focus,.dlg,.ovl')) R();
+  else { $('#uhr').textContent = hm(new Date()); erinnerung(); }
+}, 30000);
 }
 </script>
 </body>
