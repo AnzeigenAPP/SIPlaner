@@ -70,6 +70,12 @@ button.ess.ja{background:rgba(74,222,128,.16);color:var(--ok);border:1px solid v
 .chips select{width:auto;padding:3px 6px;font-size:13px}
 .chips input{width:120px;padding:3px 7px;font-size:13px;flex:1}
 .leer{color:var(--m);font-size:13px;padding:8px 0}
+/* Namensauswahl: bleibt offen, schließt nach der zweiten Person */
+.bwahl{grid-column:1/-1;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:8px}
+.bwahl input{margin-bottom:7px;font-size:15px}
+.bliste{display:flex;flex-wrap:wrap;gap:5px;max-height:190px;overflow:auto}
+.bliste button{font-size:14px;padding:5px 11px;color:var(--t)}
+.bliste button.frei{border-style:dashed;color:var(--b)}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--c2);color:var(--m);white-space:nowrap}
 .tag.gr{background:rgba(74,222,128,.15);color:var(--ok)}
 
@@ -91,6 +97,22 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 .log{max-height:200px;overflow:auto;font-size:13px;margin-top:6px}
 .log div{padding:3px 0;border-bottom:1px solid var(--l)}
 .log b{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--b);margin-right:8px}
+
+/* Infolisten Cebius */
+.bubble{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 14px}
+.bubble button{border-radius:99px;font-size:15px;font-weight:700;padding:10px 24px;background:var(--b);color:#fff;border-color:var(--b);box-shadow:0 4px 14px rgba(110,160,255,.35)}
+.bubble button.aus{background:var(--c2);color:var(--m);border-color:var(--l);box-shadow:none}
+.bubble .k{text-align:center}
+.ceb{position:fixed;inset:0;background:#fff;color:#000;z-index:60;overflow:auto;padding:20px;color-scheme:light}
+.ceb>div{max-width:640px;margin:0 auto}
+.ceb h3{margin:0 0 4px;font-size:24px}
+.ceb .cb{border:1px solid #bbb;border-radius:8px;padding:10px 12px;margin:10px 0;position:relative}
+.ceb pre{margin:0;font:16px/1.45 "Segoe UI",Arial,sans-serif;white-space:pre-wrap}
+.ceb .cb button{position:absolute;top:8px;right:8px}
+.ceb button{background:#0a2a6b;color:#fff;border:0;font-size:14px;padding:7px 14px}
+.ceb .warn{background:#fff1a8;padding:6px 10px;border-radius:6px;font-size:14px;margin:8px 0}
+.ceb .leiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;position:sticky;top:-20px;background:#fff;padding:8px 0}
+.ok{font-size:13px;color:#1f7a3f;font-weight:700}
 
 /* Dialoge */
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:50;padding:16px}
@@ -165,6 +187,8 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
       <div id="plan"></div>
       <div class="row noprint" style="margin-top:8px"><button class="klein" data-a="zeile">+ Zeile</button><span id="vert" style="display:contents"></span></div>
     </div>
+
+    <div class="bubble noprint"><button data-a="cebius" id="cebKnopf">Infolisten Cebius</button><span class="k" id="cebInfo"></span></div>
 
     <div class="card">
       <h2>Sonstiges und Anmerkungen</h2>
@@ -243,6 +267,13 @@ function formatNr(v) {
   if (d.length === 4) return d.slice(0, 2) + '/' + d.slice(2);
   return String(v).trim();
 }
+/* Personal-Zeile: „Name Dienstgrad, Telefonnummer“ (Nummer optional) */
+const personName = p => { const i = p.lastIndexOf(','); return (i > 0 && /\d/.test(p.slice(i)) ? p.slice(0, i) : p).trim(); };
+const personTelRoh = p => { const i = p.lastIndexOf(','); return i > 0 && /\d/.test(p.slice(i)) ? p.slice(i + 1).trim() : ''; };
+/** Telefonnummer immer mit drei Nullen vorne: 0174… → 000174… */
+const normTel = t => { const d = String(t || '').replace(/\D/g, '').replace(/^0+/, ''); return d ? '000' + d : ''; };
+const telVon = name => { const e = S.personal.find(p => personName(p) === name); return e ? normTel(personTelRoh(e)) : ''; };
+const nrWert = f => +String(f.nr).replace(/\D/g, '') || 0;   // für die Reihenfolge 31, 32, 33 …
 const istLapper = f => S.lapper.some(x => x && f.nr === formatNr(x));
 const istObjLapper = f => !!S.objLapper.nr && f.nr === formatNr(S.objLapper.nr);
 
@@ -261,14 +292,34 @@ const gestanden = f => S.plan.filter(p => p.fz === f.id)
 /* Keine automatische Reihenfolge: Die Kacheln zeigen Schreiblage, Essen und Objekt – entschieden wird selbst. */
 const offen = f => f.schreib.filter(s => !s.done).length;
 
+/* ---------- Namensauswahl ---------- */
+let wahlFz = null, wahlText = '';   // bei welchem EM die Namensliste offen ist, Suchtext
+const besetztSet = () => new Set(S.fz.flatMap(f => f.bes));
+const verfuegbar = () => { const b = besetztSet(); return S.personal.map(personName).filter(n => !b.has(n)); };
+const treffer = () => { const t = wahlText.trim().toLowerCase(); return verfuegbar().filter(n => !t || n.toLowerCase().includes(t)); };
+function bListe(f) {
+  const t = wahlText.trim(), tr = treffer();
+  const frei = t && !tr.some(n => n.toLowerCase() === t.toLowerCase())
+    ? `<button class="frei" data-a="beswahl" data-id="${f.id}" data-n="${esc(t)}">„${esc(t)}“ übernehmen</button>` : '';
+  return tr.map(n => `<button data-a="beswahl" data-id="${f.id}" data-n="${esc(n)}">${esc(n)}</button>`).join('') + frei ||
+    '<span class="k">Keine Namen mehr frei – Namen eintippen und Enter drücken.</span>';
+}
+function besHinzu(f, name) {
+  name = String(name || '').trim(); if (!name) return;
+  if (besetztSet().has(name)) return hinweis(name + ' ist schon eingeteilt.');
+  f.bes.push(name); wahlText = '';
+  if (f.bes.length >= 2) wahlFz = null;   // nach der zweiten Person schließen
+  save(); R();
+  if (wahlFz) { const i = document.querySelector('[data-a="bsuch"]'); if (i) i.focus(); }
+}
+
 /* ---------- Anzeige ---------- */
 function R(planBleibt) {
   $('#uhr').textContent = hm(new Date());
   $('#start').innerHTML = konfiguriert() ? '' : `<div class="card start noprint"><b>Noch keine Einstellungen auf diesem Rechner.</b>
       <div class="k" style="margin:4px 0 8px">Einmal die Daten-Datei (PDF oder JSON) aus deinem Ordner laden – oder unter ⚙ von Hand eintragen. Die Daten bleiben nur in diesem Browser.</div>
       <div class="row"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="einst">⚙ Einstellungen</button></div></div>`;
-  const besetzt = new Set(S.fz.flatMap(f => f.bes));
-  $('#em').innerHTML = S.fz.map(f => {
+  $('#em').innerHTML = S.fz.slice().sort((a, b) => nrWert(a) - nrWert(b)).map(f => {
     const g = gleichObjekt(f), am = amObjekt(f), o = offen(f), syn = gestanden(f);
     return `<div class="tile">
       <div class="t1">
@@ -286,7 +337,9 @@ function R(planBleibt) {
       </div>
       <div class="t2">
         <div class="lbl">Besatzung</div><div class="chips">${f.bes.map(p => `<span class="chip">${esc(p)}<button class="noprint" data-a="besweg" data-id="${f.id}" data-n="${esc(p)}" title="entfernen">✕</button></span>`).join('')}
-          <select class="noprint" data-a="besneu" data-id="${f.id}" title="Besatzung hinzufügen"><option value="">+ Name</option>${S.personal.filter(p => !besetzt.has(p)).map(p => `<option>${esc(p)}</option>`).join('')}</select></div>
+          <button class="klein noprint" data-a="besauf" data-id="${f.id}">${wahlFz === f.id ? 'fertig' : '+ Name'}</button></div>
+        ${wahlFz === f.id ? `<div class="bwahl noprint"><input data-a="bsuch" data-id="${f.id}" value="${esc(wahlText)}" placeholder="Name suchen oder frei eintippen, dann Enter" autocomplete="off">
+          <div class="bliste" id="bliste">${bListe(f)}</div></div>` : ''}
       </div></div>`;
   }).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`;
 
@@ -306,7 +359,14 @@ function R(planBleibt) {
         <td><select data-a="slot" data-i="${i}">${opts(p)}</select></td>
         <td class="noprint" style="width:1%"><button class="klein" data-a="pdel" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="leer">Öffnungszeit prüfen und „Vorschlag“ drücken – danach Zeiten und EM frei anpassen.</div>';
-  $('#vert').innerHTML = planNeu() ? '<button class="neu noprint" data-a="zeigen">Neuer Plan – anzeigen</button>' : '';
+  $('#vert').innerHTML = !S.plan.length ? '' : planNeu()
+    ? '<button class="neu noprint" data-a="zeigen">Neuer Plan – anzeigen</button>'
+    : '<button class="noprint" data-a="zeigen" style="margin-left:auto">Plan anzeigen</button>';
+
+  /* Infolisten erst, wenn alle EM besetzt sind */
+  const ohneBes = cebiusFehlt();
+  $('#cebKnopf').className = ohneBes ? 'aus' : '';
+  $('#cebInfo').textContent = ohneBes || '';
 
   $('#log').innerHTML = S.log.map(l => `<div><b>${esc(l.t)}</b>${esc(l.text)}</div>`).join('') || '<div class="leer">Noch nichts passiert.</div>';
 }
@@ -333,7 +393,7 @@ function planErstellen() {
     .filter(x => x.b > x.a && x.b > start && x.a < ende);
   let frei = [[start, ende]];
   for (const x of bloecke) frei = frei.flatMap(([a, b]) => [[a, Math.min(b, x.a)], [Math.max(a, x.b), b]]).filter(([a, b]) => b > a);
-  const normal = S.fz.filter(f => !istObjLapper(f));
+  const normal = S.fz.filter(f => !istObjLapper(f)).sort((a, b) => nrWert(a) - nrWert(b));   // 31, 32, 33 … in Reihenfolge
   const gesamt = frei.reduce((s, [a, b]) => s + b - a, 0);
   if (gesamt > 0 && !normal.length) return hinweis('Erst Einsatzmittel eintragen.');
   const n = gesamt > 0 ? (S.teile === 'auto' ? Math.min(8, normal.length) : +S.teile) : 0;
@@ -380,6 +440,47 @@ function planZeigen() {
   el.querySelector('button').onclick = () => el.remove();
   document.body.appendChild(el);
   S.planGezeigt = planSig(); log('Plan angezeigt'); save(); R();
+}
+
+/* ---------- Infolisten Cebius ---------- */
+const DIENST_KURZ = { 'Früh': 'FD', 'Spät': 'SD', 'Nacht': 'ND' };
+const geschlecht = name => /in$/i.test(name.trim().split(/\s+/).pop() || '') ? 'w' : 'm';   // PKin, PHKin … → w
+function cebiusBloecke() {
+  const [, m, d] = S.datum.split('-');
+  return S.fz.filter(f => f.bes.length).sort((a, b) => nrWert(a) - nrWert(b)).map(f => {
+    const nr = String(f.nr).split('/').pop().replace(/\D/g, '');
+    const kopf = `${d}.${m} ${DIENST_KURZ[S.schicht] || ''} F${nr.slice(-1)} (${f.bes.map(geschlecht).join('/')})`;
+    const zeilen = f.bes.map(n => telVon(n) ? `${n}, ${telVon(n)}` : n);
+    return { f, text: kopf + '\n\n' + zeilen.join('\n'), ohne: f.bes.filter(n => !telVon(n)) };
+  });
+}
+async function kopieren(text, knopf) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
+    try { ok = document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  if (knopf) { const alt = knopf.textContent; knopf.textContent = ok ? 'kopiert ✓' : 'bitte markieren'; setTimeout(() => knopf.textContent = alt, 1500); }
+}
+/** Leer = alles besetzt; sonst Hinweistext, was noch fehlt */
+function cebiusFehlt() {
+  if (!S.fz.length) return 'erst Einsatzmittel eintragen';
+  const leer = S.fz.filter(f => !f.bes.length).sort((a, b) => nrWert(a) - nrWert(b)).map(f => f.nr);
+  return leer.length ? 'erst alle besetzen – fehlt: ' + leer.join(', ') : '';
+}
+function cebiusZeigen() {
+  const fehlt = cebiusFehlt();
+  if (fehlt) return hinweis('Die Infolisten werden erst erstellt, wenn alle Einsatzmittel eine Besatzung haben (' + fehlt.replace('erst alle besetzen – ', '') + ').');
+  const bl = cebiusBloecke(), alles = bl.map(b => b.text).join('\n\n\n');
+  const ohne = bl.flatMap(b => b.ohne);
+  const el = document.createElement('div'); el.className = 'ceb';
+  el.innerHTML = `<div><h3>Infolisten Cebius</h3>
+    <div class="leiste"><button data-k="alle">Alles kopieren</button><button data-k="zu">Schließen</button></div>
+    ${ohne.length ? `<div class="warn">Ohne Telefonnummer: ${esc(ohne.join(', '))} – unter ⚙ Personal ergänzen.</div>` : ''}
+    ${bl.map((b, i) => `<div class="cb"><pre>${esc(b.text)}</pre><button data-k="${i}">kopieren</button></div>`).join('') || '<p>Noch keine Einsatzmittel mit Besatzung eingetragen.</p>'}</div>`;
+  el.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.k; if (k === undefined) return;
+    if (k === 'zu') return el.remove(); kopieren(k === 'alle' ? alles : bl[+k].text, e.target); });
+  document.body.appendChild(el);
 }
 
 /* ---------- Laden und Sichern der Einstellungen ---------- */
@@ -441,7 +542,7 @@ function einstellungen() {
       <input id="eLn" inputmode="numeric" value="${esc(S.objLapper.nr)}">${zeit('eLv', S.objLapper.von)}${zeit('eLb', S.objLapper.bis)}</div></div>
     <div class="feld"><label>Objekt: übrige Zeit aufteilen in</label><select id="eT">
       ${['auto', '2', '3', '4', '5', '6', '7', '8'].map(v => `<option value="${v}" ${String(S.teile) === v ? 'selected' : ''}>${v === 'auto' ? 'automatisch (je EM 1)' : v + ' Teile'}</option>`).join('')}</select></div>
-    <div class="feld"><label>Personal (ein Name pro Zeile)</label><textarea id="eN" style="min-height:200px">${esc(S.personal.join('\n'))}</textarea></div>
+    <div class="feld"><label>Personal – eine Zeile pro Person: „Name Dienstgrad, Telefonnummer“ (Nummer bekommt automatisch drei Nullen vorne)</label><textarea id="eN" style="min-height:200px">${esc(S.personal.join('\n'))}</textarea></div>
     <div class="k" style="margin-bottom:10px">Alles hier bleibt nur im Browser dieses Rechners und wird nirgends hochgeladen.</div>
     <div class="row" style="justify-content:flex-end"><button data-x="ab">Abbrechen</button><button class="p" data-x="sp">Speichern</button></div>`, d => {
     const v = id => d.querySelector('#' + id).value.trim();
@@ -453,7 +554,8 @@ function einstellungen() {
       S.lapper = v('eL').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
       S.objLapper = { nr: v('eLn').replace(/\D/g, ''), von: v('eLv'), bis: v('eLb') };
       S.teile = v('eT');
-      S.personal = d.querySelector('#eN').value.split('\n').map(x => x.trim()).filter(Boolean);
+      S.personal = d.querySelector('#eN').value.split('\n').map(x => x.trim()).filter(Boolean)
+        .map(x => { const t = normTel(personTelRoh(x)); return t ? personName(x) + ', ' + t : personName(x); });
       if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
       d.remove(); kopf(); save(); R();
     };
@@ -462,16 +564,24 @@ function einstellungen() {
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click', e => {
+  // Klick außerhalb der offenen Namensliste schließt sie
+  if (wahlFz && !e.target.closest('.bwahl') && !e.target.closest('[data-a="besauf"]')) { wahlFz = null; wahlText = ''; R(); }
   const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
   const f = byId(b.dataset.id);
   switch (b.dataset.a) {
     case 'laden': return ladenStarten();
     case 'sichern': return sichern();
     case 'einst': return einstellungen();
+    case 'cebius': return cebiusZeigen();
     case 'plus': f.einsaetze++; f.letzter = Date.now(); log(f.nr + ': Einsatz +1 (' + f.einsaetze + '. heute)'); break;
     case 'minus': if (f.einsaetze > 0) { f.einsaetze--; log(f.nr + ': Einsatz −1'); } break;
     case 'essen': f.gegessen = !f.gegessen; log(f.nr + (f.gegessen ? ' hat gegessen' : ': Essen zurückgenommen')); break;
     case 'besweg': f.bes = f.bes.filter(n => n !== b.dataset.n); break;
+    case 'besauf': {
+      wahlFz = wahlFz === f.id ? null : f.id; wahlText = ''; R();
+      if (wahlFz) { const i = document.querySelector('[data-a="bsuch"]'); if (i) i.focus(); }
+      return; }
+    case 'beswahl': return besHinzu(f, b.dataset.n);
     case 'sdel': { const sw = f.schreib.find(s => s.id === b.dataset.s);
       return frage(`Schreibarbeit „${sw.t}“ bei ${f.nr} löschen?`, () => {
         f.schreib = f.schreib.filter(s => s !== sw); log(f.nr + ': Schreibarbeit gelöscht: ' + sw.t); save(); R(); }); }
@@ -490,8 +600,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target, f = byId(el.dataset.id);
-  if (el.dataset.a === 'besneu' && el.value) f.bes.push(el.value);
-  else if (el.dataset.a === 'sdone') { const s = f.schreib.find(x => x.id === el.dataset.s); s.done = el.checked; if (el.checked) log(f.nr + ' hat geschrieben: ' + s.t); }
+  if (el.dataset.a === 'sdone') { const s = f.schreib.find(x => x.id === el.dataset.s); s.done = el.checked; if (el.checked) log(f.nr + ' hat geschrieben: ' + s.t); }
   else if (el.dataset.a === 'slot') { S.plan[+el.dataset.i].fz = el.value; }
   else if ((el.dataset.a === 'pvon' || el.dataset.a === 'pbis') && el.value) {
     // Zeit ändern; die angrenzende Zeile rückt mit, wenn sie direkt anschloss
@@ -514,8 +623,17 @@ document.addEventListener('keydown', e => {
     log(f.nr + ' muss schreiben: ' + el.value.trim()); save(); R();
     const neu = document.querySelector(`[data-a="sneu"][data-id="${f.id}"]`); if (neu) neu.focus();
   }
+  if (e.key === 'Enter' && el.dataset && el.dataset.a === 'bsuch') {
+    // Enter: genau ein Treffer → diesen Namen, sonst der eingetippte Text als Freitext
+    const t = el.value.trim(); if (!t) return;
+    const tr = treffer(), genau = tr.find(n => n.toLowerCase() === t.toLowerCase());
+    return besHinzu(byId(el.dataset.id), genau || (tr.length === 1 ? tr[0] : t));
+  }
   if (e.key === 'Enter' && el.id === 'neuNr') fzNeu();
-  if (e.key === 'Escape') document.querySelectorAll('.foto,.dlg').forEach(x => x.remove());
+  if (e.key === 'Escape') { document.querySelectorAll('.foto,.dlg,.ceb').forEach(x => x.remove()); if (wahlFz) { wahlFz = null; wahlText = ''; R(); } }
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset && e.target.dataset.a === 'bsuch') { wahlText = e.target.value; const l = $('#bliste'); if (l) l.innerHTML = bListe(byId(e.target.dataset.id)); }
 });
 $('#neuNr').addEventListener('input', e => { const v = formatNr(e.target.value); $('#neuVorschau').textContent = v ? '→ ' + v : ''; });
 
@@ -532,7 +650,7 @@ $('#notiz').addEventListener('input', e => { S.notiz = e.target.value; save(); }
 
 Object.assign(window, { fzNeu, planErstellen, neuerTag, einstellungen });
 kopf(); save(); R();
-setInterval(() => { if (!document.querySelector('input:focus,select:focus,textarea:focus,.dlg')) R(); else $('#uhr').textContent = hm(new Date()); }, 30000);
+setInterval(() => { if (!wahlFz && !document.querySelector('input:focus,select:focus,textarea:focus,.dlg')) R(); else $('#uhr').textContent = hm(new Date()); }, 30000);
 }
 </script>
 </body>
