@@ -48,6 +48,8 @@ button.klein{padding:2px 8px;font-size:13px}
 .lap{font-size:11.5px;color:var(--pu);font-weight:600;margin-left:6px}
 .synz{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px}
 .hint{font-size:13.5px;color:var(--wn);font-weight:700}
+.pers{width:13px;height:13px;margin-right:5px;color:var(--b);vertical-align:-1px;flex:none}
+.version{font-size:11px;color:var(--m);font-weight:400;margin-left:6px}
 .einsatz{border-radius:99px;padding:5px 12px;font-size:14px;color:var(--t);background:var(--c2)}
 .einsatz b{font-size:15px;margin-left:2px}
 .cnt{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:11.5px;color:var(--m)}
@@ -155,10 +157,16 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 .ceb pre{margin:0;font:16px/1.45 "Segoe UI",Arial,sans-serif;white-space:pre-wrap}
 .ceb .cb button{position:absolute;top:8px;right:8px}
 .ceb .warn{background:#fff1a8;padding:6px 10px;border-radius:6px;font-size:14px;margin:8px 0}
-/* Fragemaske Stärkemeldung */
-.sm h4{margin:16px 0 6px;font-size:14px;color:var(--b);text-transform:uppercase;letter-spacing:.04em}
-.sm .z{display:grid;grid-template-columns:150px 1fr 92px 92px;gap:6px;align-items:center;margin-bottom:5px}
-.sm .z.vier{grid-template-columns:150px 1fr 1fr 92px 92px}
+/* Fragemaske Stärkemeldung: breit, alles auf einen Blick */
+.box.smbox{max-width:min(1560px,calc(100vw - 20px));padding:14px 18px}
+.sm h3{font-size:19px}
+.sm .spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:0 24px;align-items:start}
+.sm .spalten>section>h4:first-child{margin-top:10px}
+.sm input,.sm select{padding:4px 6px;font-size:13.5px}
+.sm .fuss{position:sticky;bottom:-14px;background:var(--c);padding:10px 0 4px;margin-top:8px;border-top:1px solid var(--l)}
+.sm h4{margin:12px 0 5px;font-size:14px;color:var(--b);text-transform:uppercase;letter-spacing:.04em}
+.sm .z{display:grid;grid-template-columns:104px 1fr 84px 84px;gap:5px;align-items:center;margin-bottom:4px}
+.sm .z.vier{grid-template-columns:104px 1fr 1fr 84px 84px}
 .sm .z .lb{font-weight:700;font-size:14px}
 .sm .z .lb small{display:block;font-weight:400;color:var(--m);font-size:11.5px}
 .sm .z input[type=time]{padding:5px 4px;font-size:13px}
@@ -168,10 +176,11 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 .sm .jn button.an{background:var(--b);color:#fff;border-color:var(--b)}
 .sm .staerke{font-size:20px;font-weight:800;color:var(--wn);margin-right:auto}
 .sm .staerke small{font-size:15px;margin-left:8px}
-.sm .z.zwei2{grid-template-columns:150px 1fr}
+.sm .z.zwei2{grid-template-columns:104px 1fr}
 @media(max-width:640px){.sm .z,.sm .z.vier{grid-template-columns:1fr 1fr}.sm .z .lb{grid-column:1/-1}}
 /* Erinnerungen oben */
-#toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;align-items:center;max-width:calc(100vw - 24px)}
+#toasts{display:flex;flex-direction:column;gap:8px;align-items:center;padding:0 14px;max-width:1700px;margin:12px auto 0}
+#toasts:empty{display:none}
 .toast.rot{background:#ef4444;color:#fff}.toast.rot button{color:#fff}
 .toast{background:var(--wn);color:#1a1300;border-radius:14px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .toast button{background:rgba(0,0,0,.12);color:#1a1300;border:0;border-radius:99px;padding:4px 10px;font-weight:700}
@@ -193,7 +202,7 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
       <rect x="12" y="14" width="40" height="26" rx="3.5" fill="rgba(255,255,255,.12)" stroke="#fff" stroke-width="3.5"/>
       <path d="M18 22h14M18 28h20M18 34h10" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
       <path d="M25 50h14M32 40v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
-    <h1>Innendienst-Panel</h1>
+    <h1>Innendienst-Panel<span class="version" id="version"></span></h1>
   </div>
   <input type="date" id="datum" title="Datum">
   <select id="schicht" title="Dienst"></select>
@@ -201,6 +210,7 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
   <button class="ib noprint" onclick="neuerTag()">Neuer Tag</button>
   <button class="ib noprint" onclick="einstellungen()" title="Einstellungen" aria-label="Einstellungen">⚙</button>
 </header>
+<div id="toasts"></div>
 <input type="file" id="datei" accept=".pdf,.json,application/pdf,application/json" hidden>
 <datalist id="pliste"></datalist>
 
@@ -252,7 +262,6 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
     </div>
   </section>
 </main>
-<div id="toasts"></div>
 
 <script>
 {
@@ -265,7 +274,8 @@ const DIENST_PRAEFIX = { 'Früh': 'F', 'Spät': 'S', 'Nacht': 'N' };
 const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
-const MARKE = 'SIPLANER-DATEN:';   // Kennung der Ladedaten in PDF-Dateien
+const MARKE = 'SIPLANER-DATEN:';
+const VERSION = '11.12.2026 · 09:15';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -357,6 +367,9 @@ const normTel = t => { const d = String(t || '').replace(/\D/g, '').replace(/^0+
 const personZu = name => S.personal.find(p => personName(p) === name);
 const telVon = name => { const e = personZu(name); return e ? normTel(personTelRoh(e)) : ''; };
 const istDienstgrad = w => /^[A-ZÄÖÜ]{1,5}(in)?$/.test(w) && w.length > 1;
+/** Anzeige „Runge, PK“ (gespeichert bleibt „Runge PK“) */
+const anzeigeName = n => String(n).replace(/\s+(\S+)$/, (m, g) => istDienstgrad(g) ? ', ' + g : m);
+const PERS = '<svg class="pers" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.6" r="3.3" fill="currentColor"/><path d="M1.5 15.5c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z" fill="currentColor"/></svg>';
 const nachname = n => { const w = n.trim().split(/\s+/); return w.length > 1 && istDienstgrad(w[w.length - 1]) ? w.slice(0, -1).join(' ') : n.trim(); };
 /** Name für die Stärkemeldung: „Nachname, Vorname“ */
 const smName = n => { const e = personZu(n), v = e ? personVorname(e) : ''; return v ? `${nachname(n)}, ${v}` : n; };
@@ -402,7 +415,7 @@ function bListe(f) {
   const t = wahlText.trim(), tr = treffer();
   const frei = t && !tr.some(n => n.toLowerCase() === t.toLowerCase())
     ? `<button class="frei" data-a="beswahl" data-id="${f.id}" data-n="${esc(t)}">„${esc(t)}“ übernehmen</button>` : '';
-  return tr.map(n => `<button data-a="beswahl" data-id="${f.id}" data-n="${esc(n)}">${esc(n)}</button>`).join('') + frei ||
+  return tr.map(n => `<button data-a="beswahl" data-id="${f.id}" data-n="${esc(n)}">${PERS}${esc(anzeigeName(n))}</button>`).join('') + frei ||
     '<span class="k">Keine Namen mehr frei – Namen eintippen und Enter drücken.</span>';
 }
 function besHinzu(f, name) {
@@ -417,7 +430,9 @@ function besHinzu(f, name) {
 /* ---------- Anzeige ---------- */
 function R(planBleibt) {
   $('#uhr').textContent = hm(new Date());
-  $('#start').innerHTML = konfiguriert() ? '' : `<div class="card start noprint"><b>Noch keine Einstellungen auf diesem Rechner.</b>
+  $('#start').innerHTML = konfiguriert() ? (S.personal.length && !S.emNr ? `<div class="card start noprint"><b>Die Daten wurden mit einer älteren Version geladen.</b>
+      <div class="k" style="margin:4px 0 8px">Bitte die Daten-PDF noch einmal laden – sonst fehlen z. B. die Schnellauswahl, die Wagen F1–F3 und die Zeitregeln.</div>
+      <div class="row"><button class="p" data-a="laden">Daten-PDF neu laden</button></div></div>` : '') : `<div class="card start noprint"><b>Noch keine Einstellungen auf diesem Rechner.</b>
       <div class="k" style="margin:4px 0 8px">Einmal die Daten-Datei (PDF oder JSON) aus deinem Ordner laden – oder unter ⚙ von Hand eintragen. Die Daten bleiben nur in diesem Browser.</div>
       <div class="row"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="einst">⚙ Einstellungen</button></div></div>`;
   $('#pliste').innerHTML = S.personal.map(p => `<option value="${esc(personName(p))}">`).join('');
@@ -442,7 +457,7 @@ function R(planBleibt) {
         ${f.schreib.length ? `<div class="chips">${f.schreib.map(s => `<span class="chip ${s.done ? 'done' : ''}"><label title="antippen: erledigt / offen"><input type="checkbox" hidden data-a="sdone" data-id="${f.id}" data-s="${s.id}" ${s.done ? 'checked' : ''}>${esc(s.t)}</label><button class="noprint" data-a="sdel" data-id="${f.id}" data-s="${s.id}" title="löschen">✕</button></span>`).join('')}</div>` : ''}
       </div>
       <div class="t2">
-        <div class="lbl">Besatzung</div><div class="chips">${f.bes.map(p => `<span class="chip">${esc(p)}<button class="noprint" data-a="besweg" data-id="${f.id}" data-n="${esc(p)}" title="entfernen">✕</button></span>`).join('')}
+        <div class="lbl">Besatzung</div><div class="chips">${f.bes.map(p => `<span class="chip">${PERS}${esc(anzeigeName(p))}<button class="noprint" data-a="besweg" data-id="${f.id}" data-n="${esc(p)}" title="entfernen">✕</button></span>`).join('')}
           <button class="klein noprint" data-a="besauf" data-id="${f.id}">${wahlFz === f.id ? 'fertig' : '+ Name'}</button></div>
         ${wahlFz === f.id ? `<div class="bwahl noprint"><input data-a="bsuch" data-id="${f.id}" value="${esc(wahlText)}" placeholder="Name suchen oder frei eintippen, dann Enter" autocomplete="off">
           <div class="bliste" id="bliste">${bListe(f)}</div></div>` : ''}
@@ -480,9 +495,9 @@ function R(planBleibt) {
   $('#cebInfo').textContent = fehlt || '';
 
   /* Checkliste zum Abhaken – „@Beginn“ oder „@06:00“ = bis dahin erledigt, sonst rot mit ! */
-  const cps = S.checkliste.map(checkPunkt), erledigt = cps.filter(c => S.check[c.t]).length;
+  const cps = S.checkliste.map(checkPunkt), erledigt = cps.filter(c => S.check[ckKey(c.t)]).length;
   $('#checkInfo').textContent = cps.length ? `${erledigt} von ${cps.length}` : '';
-  $('#checkl').innerHTML = cps.map((c, i) => { const ok = S.check[c.t], rot = !ok && c.ueber;
+  $('#checkl').innerHTML = cps.map((c, i) => { const ok = S.check[ckKey(c.t)], rot = !ok && c.ueber;
     return `<div class="cz"><button class="${ok ? 'ok' : rot ? 'spaet' : ''}" data-a="check" data-i="${i}"><span class="hk">${ok ? '✓' : rot ? '!' : ''}</span><span class="ct">${esc(c.t)}</span></button><button class="cweg" data-a="checkweg" data-i="${i}" title="Punkt entfernen">✕</button></div>`; }).join('')
     + '<input data-a="checkneu" placeholder="+ eigener Punkt (optional „@06:00“), Enter" autocomplete="off">';
 
@@ -618,13 +633,14 @@ function planZeigen() {
 }
 
 /* ---------- Checkliste: Fälligkeit ---------- */
+const ckKey = t => S.schicht + '|' + t;   // abgehakt wird je Dienst
 function checkPunkt(roh) {
-  const m = String(roh).match(/^(.*?)\s*@\s*(beginn|\+?\d+|\d{1,2}:\d{2})\s*$/i), t = m ? m[1] : String(roh);
+  const m = String(roh).match(/^(.*?)\s*@\s*(beginn|\+?\d+|\d{1,2}:\d{2})\s*$/i), t = (m ? m[1] : String(roh)).replace(/\s*@.*$/, '');
   const [a, b] = S.dienste[S.schicht] || []; if (!m || !a || !b) return { t };
   const A = minOf(a), lang = (minOf(b) - A + 1440) % 1440 || 1440;
   const off = /^beginn$/i.test(m[2]) ? 0 : m[2].includes(':') ? (minOf(m[2]) - A + 1440) % 1440 : +m[2];
   const seit = (nowMin() - A + 1440) % 1440;
-  return { t, ueber: seit >= off && seit < lang };
+  return { t, ueber: seit >= off && seit < lang, zeit: tOf(A + off) };
 }
 
 /* ---------- Erinnerungen: 15 Min vor dem Wechsel am Objekt, fällige Checkliste ---------- */
@@ -634,9 +650,11 @@ function erinnerung() {
   const i = S.plan.findIndex(p => minOf(p.von) > n && minOf(p.von) - n <= ERINNERUNG), p = S.plan[i];
   if (p) { const vor = i > 0 && S.plan[i - 1].bis === p.von ? S.plan[i - 1] : null;
     liste.push({ key: S.datum + '|' + p.von + '|' + planName(p), text: `🏠 In ${minOf(p.von) - n} Min Wechsel ${objName()} ${p.von}: ${vor ? planName(vor) + ' → ' : ''}${planName(p)}` }); }
-  S.checkliste.map(checkPunkt).forEach(c => { if (c.ueber && !S.check[c.t])
-    liste.push({ key: S.datum + '|' + S.schicht + '|' + c.t, text: '⏰ Noch offen: ' + c.t, rot: true }); });
   const zeigen = liste.filter(x => !S.toastWeg.includes(x.key));
+  // Fällige Checkliste (z. B. 06:00 / 13:00 / 21:00): Popup, einmal je Dienst
+  const offenC = S.checkliste.map(checkPunkt).filter(c => c.ueber && !S.check[ckKey(c.t)])
+    .map(c => ({ ...c, key: S.datum + '|' + S.schicht + '|' + c.t })).filter(c => !S.toastWeg.includes(c.key));
+  if (offenC.length && !document.querySelector('.dlg')) faelligPopup(offenC[0]);
   $('#toasts').innerHTML = zeigen.map(x => `<div class="toast ${x.rot ? 'rot' : ''}"><span>${esc(x.text)}</span><button data-a="toastweg" data-k="${esc(x.key)}" title="wegklicken">✕</button></div>`).join('');
   zeigen.forEach(x => {
     if (!gemeldet.has(x.key) && 'Notification' in window && Notification.permission === 'granted') {
@@ -644,6 +662,16 @@ function erinnerung() {
     }
     gemeldet.add(x.key);
   });
+}
+
+function faelligPopup(c) {
+  S.toastWeg.push(c.key); save();   // nur einmal anzeigen, rot bleibt es in der Checkliste
+  const d = dialog(`<h3>⏰ ${esc(c.zeit)} – noch offen</h3><p style="font-size:18px;margin:0 0 14px">${esc(c.t)}</p>
+    <div class="row" style="justify-content:flex-end">${/plan/i.test(c.t) && S.plan.length ? '<button data-x="plan">Plan anzeigen</button>' : ''}<button data-x="spaeter">Später</button><button class="p" data-x="ok">Erledigt ✓</button></div>`);
+  d.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.x; if (!k) return;
+    if (k === 'ok') { S.check[ckKey(c.t)] = hm(new Date()); log(c.t + ' ✓'); }
+    d.remove(); save(); R(); if (k === 'plan') planZeigen(); });
+  if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Innendienst-Panel', { body: 'Noch offen: ' + c.t }); } catch (e) {} }
 }
 
 /* ---------- Infolisten Cebius ---------- */
@@ -767,37 +795,38 @@ function staerkeZeigen() {
   const st = staerke(smZeilen());
   const html = `<div class="sm"><h3>Stärkemeldung ${datumDE()} · ${S.schicht}dienst</h3>
     <div class="k">Name anfangen und Enter: der oberste passende Name wird genommen. Leer lassen = keiner.</div>
-    <h4>Funktionen</h4>
+    <div class="spalten"><section><h4>Funktionen</h4>
     ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.k)}<small>${esc(smLabel(fk.bez))}${fk.fuehrung ? ' · Führung' : ''}</small></div>
       ${nm(`data-sm="fn.${esc(fk.k)}.name"`, sm.fn[fk.k].name, 'keiner')}${ez('fn.' + fk.k + '.zeit', sm.fn[fk.k].zeit)}</div>`).join('')}
-    <h4>Einsatzmittel</h4>
-    ${emListe().map(e => `<div class="z vier"><div class="lb">${esc(emLabel(e.n))}<small>${esc(e.nr)}</small></div>
-      ${wagenNamen(e.nr, e.f)}${ez('em.' + e.n + '.zeit', sm.em[e.n].zeit)}</div>`).join('') || '<div class="k">Keine Einsatzmittel.</div>'}
     <h4>Lapper</h4>
     ${S.lapperListe.map(l => { const v = sm.lap[l.nr], nr = formatNr(l.nr), f = S.fz.find(x => x.nr === nr);
       return `<div class="z vier"><div class="lb">${esc(nr)}<small>${esc(smLabel(l.bez || 'Lap', l.dienst))}</small></div>
         ${lapImDienst(l) ? wagenNamen(nr, f) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, 'Name 1') + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, 'Name 2')}
         ${ez('lap.' + l.nr + '.zeit', v.zeit)}</div>`; }).join('') || '<div class="k">Keine Lapper unter ⚙ eingetragen.</div>'}
-    <h4>Praktikanten</h4>
-    ${sm.prak.map((p, i) => { const belegt = sm.prak.filter((q, j) => j !== i).map(q => q.wagen);
-      return `<div class="z vier"><div class="lb">Praktikant/in<small><button class="klein" data-x="prakweg" data-i="${i}">entfernen</button></small></div>
-      <input class="nm" placeholder="Nachname, Vorname" data-sm="prak.${i}.name" value="${esc(p.name)}">
-      <select data-sm="prak.${i}.wagen"><option value="">Wagen</option>${emWahl.filter(w => w === p.wagen || !belegt.includes(w)).map(w => `<option ${w === p.wagen ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>${ez('prak.' + i + '.zeit', p.zeit)}</div>`; }).join('')}
-    <button class="klein" data-x="prakneu">+ Praktikant/in</button>
+    </section><section><h4>Einsatzmittel</h4>
+    ${emListe().map(e => `<div class="z vier"><div class="lb">${esc(emLabel(e.n))}<small>${esc(e.nr)}</small></div>
+      ${wagenNamen(e.nr, e.f)}${ez('em.' + e.n + '.zeit', sm.em[e.n].zeit)}</div>`).join('') || '<div class="k">Keine Einsatzmittel.</div>'}
     <h4>Zusatzwagen (Überstärke)</h4>
     ${extraWagen().map(f => `<div class="z vier"><input placeholder="Bezeichnung (${esc(f.nr)})" data-sm="extra.${f.id}.bez" value="${esc(sm.extra[f.id].bez)}">
       ${wagenNamen(f.nr, f)}${ez('extra.' + f.id + '.zeit', sm.extra[f.id].zeit)}</div>`).join('')}
     <div class="jn"><button data-x="zj0" class="${sm.zusatzJa ? '' : 'an'}">Nein</button><button data-x="zj1" class="${sm.zusatzJa ? 'an' : ''}">Ja</button></div>
     ${sm.zusatzJa ? sm.zusatz.map((w, i) => `<div class="z vier" style="margin-top:6px"><input placeholder="Bezeichnung, z. B. F4" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
       ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '<button class="klein" data-x="zusatzneu" style="margin-top:4px">+ weiterer Zusatzwagen</button>' : ''}
+    </section><section><h4>Praktikanten</h4>
+    ${sm.prak.map((p, i) => { const belegt = sm.prak.filter((q, j) => j !== i).map(q => q.wagen);
+      return `<div class="z vier"><div class="lb">Praktikant/in<small><button class="klein" data-x="prakweg" data-i="${i}">entfernen</button></small></div>
+      <input class="nm" placeholder="Nachname, Vorname" data-sm="prak.${i}.name" value="${esc(p.name)}">
+      <select data-sm="prak.${i}.wagen"><option value="">Wagen</option>${emWahl.filter(w => w === p.wagen || !belegt.includes(w)).map(w => `<option ${w === p.wagen ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>${ez('prak.' + i + '.zeit', p.zeit)}</div>`; }).join('')}
+    <button class="klein" data-x="prakneu">+ Praktikant/in</button>
     <h4>Abwesend – zählt nicht zur Stärke</h4>
     ${ABW.map(k => `<div class="z zwei2"><div class="lb">${k}</div><div class="chips">${sm.abw[k].map((n, i) =>
-      `<span class="chip">${esc(n)}<button data-x="abwweg" data-k="${k}" data-i="${i}" title="entfernen">✕</button></span>`).join('')}
-      <input class="nm qs" list="pliste" data-abw="${k}" placeholder="Name, Enter" style="width:180px" autocomplete="off"></div></div>`).join('')}
+      `<span class="chip">${PERS}${esc(anzeigeName(n))}<button data-x="abwweg" data-k="${k}" data-i="${i}" title="entfernen">✕</button></span>`).join('')}
+      <input class="nm qs" list="pliste" data-abw="${k}" placeholder="Name, Enter" style="width:170px" autocomplete="off"></div></div>`).join('')}
+    </section></div>
     <div class="fuss"><span class="staerke" id="smSt">Stärke ${st.text}${st.delta ? `<small>${st.delta}</small>` : ''}</span>
       <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF herunterladen</button><button class="g" data-x="mail">📧 Mail mit PDF</button></div></div>`;
   const vorhanden = document.querySelector('.ovl .sm');
-  const o = vorhanden ? vorhanden.closest('.ovl') : popup('', 'dunkel'), box = o.querySelector('.box');
+  const o = vorhanden ? vorhanden.closest('.ovl') : popup('', 'dunkel smbox'), box = o.querySelector('.box');
   const scroll = box.scrollTop; box.innerHTML = html; box.scrollTop = scroll;
   if (vorhanden) return o;
   o.addEventListener('input', smEingabe); o.addEventListener('change', smEingabe);
@@ -998,7 +1027,7 @@ const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führun
 const versatzText = () => Object.entries(S.emVersatz || {}).map(([n, v]) => `${n}: ${v > 0 ? '+' : ''}${v}`).join(', ');
 function einstellungen() {
   const zeit = (id, v) => `<input type="time" id="${id}" value="${esc(v || '')}">`;
-  dialog(`<h3>⚙ Einstellungen</h3>
+  dialog(`<h3>⚙ Einstellungen <span class="version">Version ${VERSION}</span></h3>
     <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern">Als Datei sichern</button>
       ${'Notification' in window && Notification.permission !== 'granted' ? '<button data-a="benachr">🔔 Systemmeldungen erlauben</button>' : ''}</div>
     <div class="feld"><label>Rufnamen-Präfix (31 → Präfix/31)</label><input id="eP" maxlength="2" inputmode="numeric" value="${esc(S.praefix)}"></div>
@@ -1083,10 +1112,10 @@ document.addEventListener('click', e => {
       break; }
     case 'fair': return neuFair();
     case 'schnell': return fzNeu(b.dataset.nr);
-    case 'check': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t; S.check[t] = S.check[t] ? '' : hm(new Date());
-      log(t + (S.check[t] ? ' ✓' : ' – zurückgenommen')); break; }
+    case 'check': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t, k = ckKey(t); S.check[k] = S.check[k] ? '' : hm(new Date());
+      log(t + (S.check[k] ? ' ✓' : ' – zurückgenommen')); break; }
     case 'checkweg': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t;
-      return frage(`„${t}“ aus der Checkliste entfernen?`, () => { S.checkliste.splice(+b.dataset.i, 1); delete S.check[t]; save(); R(); }); }
+      return frage(`„${t}“ aus der Checkliste entfernen?`, () => { S.checkliste.splice(+b.dataset.i, 1); delete S.check[ckKey(t)]; save(); R(); }); }
     case 'frueh': return frueherZu();
     case 'sdel': { const sw = f.schreib.find(s => s.id === b.dataset.s);
       return frage(`Schreibarbeit „${sw.t}“ bei ${f.nr} löschen?`, () => {
@@ -1171,9 +1200,13 @@ $('#schicht').addEventListener('change', e => { S.schicht = e.target.value; save
 ['von', 'bis'].forEach(k => $('#' + k).addEventListener('change', e => { S[k] = e.target.value; save(); R(); }));
 $('#notiz').addEventListener('input', e => { S.notiz = e.target.value; save(); });
 
+$('#version').textContent = 'Version ' + VERSION;
 Object.assign(window, { fzNeu: () => fzNeu(), planErstellen, neuerTag, einstellungen });
 kopf(); save(); R();
+let autoDienst = dienstNachUhr();
 setInterval(() => {
+  const d = dienstNachUhr();   // um 05:30 / 12:30 / 20:30 automatisch auf den nächsten Dienst
+  if (d !== autoDienst) { autoDienst = d; S.schicht = d; kopf(); save(); }
   if (!wahlFz && !document.querySelector('input:focus,select:focus,textarea:focus,.dlg,.ovl')) R();
   else { $('#uhr').textContent = hm(new Date()); erinnerung(); }
 }, 30000);
