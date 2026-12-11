@@ -291,11 +291,11 @@ const datumDE = () => { const [y, m, d] = S.datum.split('-'); return `${d}.${m}.
 
 /* ---------- Einstellungen (nur lokal gespeichert) ---------- */
 const EIN = ['praefix', 'dienste', 'objekt', 'oeffnung', 'puffer', 'lapperListe', 'nieObjekt', 'teile', 'personal',
-             'funktionen', 'emBez', 'emNr', 'emAnzahl', 'emVersatz', 'emSchnell', 'prakBez', 'dienststelle', 'leitstelleMail', 'betreffZusatz', 'checkliste'];
+             'funktionen', 'emBez', 'emNr', 'emAnzahl', 'emVersatz', 'emSchnell', 'prakBez', 'dienststelle', 'leitstelleMail', 'betreffZusatz', 'signatur', 'checkliste'];
 const einLeer = () => ({ praefix: '', dienste: { 'Früh': ['', ''], 'Spät': ['', ''], 'Nacht': ['', ''] }, objekt: '',
   oeffnung: ['', ''], puffer: 30, lapperListe: [], nieObjekt: [], teile: 'auto', personal: [],
   funktionen: [{ k: 'DGL', bez: 'DGL', fuehrung: true }, { k: 'SI', bez: 'SI' }, { k: 'AP', bez: 'AP' }, { k: 'WDF', bez: 'WDF' }, { k: 'SA', bez: 'SA' }],
-  emBez: 'F{n}', emNr: '', emAnzahl: 3, emVersatz: {}, emSchnell: [], prakBez: 'Prak', dienststelle: '', leitstelleMail: '', betreffZusatz: '',
+  emBez: 'F{n}', emNr: '', emAnzahl: 3, emVersatz: {}, emSchnell: [], prakBez: 'Prak', dienststelle: '', leitstelleMail: '', betreffZusatz: '', signatur: '{name}\n{dienstgrad}',
   checkliste: ['Mülltonnen reingeholt', 'Stärkemeldung an Leitstelle gesendet @Beginn', 'Objektplan in Gruppe gesendet @Beginn'] });
 const tagLeer = () => ({ datum: heute(), schicht: 'Früh', von: '', bis: '', fz: [], plan: [], planGezeigt: '', notiz: '', log: [],
   synAus: [], synEnde: '', sm: null, toastWeg: [], check: {} });
@@ -937,6 +937,18 @@ function speichern(blob, name) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 const smDateiname = () => `Stärkemeldung ${datumDE()}`;
+const DIENSTGRADE = { PK: 'Polizeikommissar', PKin: 'Polizeikommissarin', POK: 'Polizeioberkommissar', POKin: 'Polizeioberkommissarin',
+  PHK: 'Polizeihauptkommissar', PHKin: 'Polizeihauptkommissarin', EPHK: 'Erster Polizeihauptkommissar', EPHKin: 'Erste Polizeihauptkommissarin',
+  PR: 'Polizeirat', PRin: 'Polizeirätin', KA: 'Kommissaranwärter', KAin: 'Kommissaranwärterin', PM: 'Polizeimeister', PMin: 'Polizeimeisterin',
+  POM: 'Polizeiobermeister', POMin: 'Polizeiobermeisterin', PHM: 'Polizeihauptmeister', PHMin: 'Polizeihauptmeisterin' };
+/** Signatur aus der Vorlage (⚙): {name} = Vorname Nachname, {dienstgrad} ausgeschrieben; „Telefon | 0240…“ = Bezeichnung links */
+function signatur(siName) {
+  const e = siName ? personZu(siName) : null, w = String(siName || '').trim().split(/\s+/), dg = w.length > 1 && istDienstgrad(w[w.length - 1]) ? w.pop() : '';
+  const name = [e && personVorname(e), w.join(' ')].filter(Boolean).join(' ');
+  if (!name) return [];
+  return (S.signatur || '{name}\n{dienstgrad}').split('\n').map(z => z.replace('{name}', name).replace('{dienstgrad}', DIENSTGRADE[dg] || dg))
+    .map(z => { const [l, r] = z.includes('|') ? z.split('|').map(x => x.trim()) : ['', z]; return { l, r }; });
+}
 function smPdfLaden() {
   const z = smZeilen(); if (!z.length) return hinweis('Noch keine Angaben für die Stärkemeldung.');
   speichern(new Blob([smPdf(z)], { type: 'application/pdf' }), smDateiname() + '.pdf');
@@ -948,14 +960,19 @@ const zeilen76 = t => t.match(/.{1,76}/g).join('\r\n');
 function smMail() {
   if (!S.leitstelleMail) return hinweis('Keine Mail-Adresse der Leitstelle eingetragen (⚙ Einstellungen oder Daten-Datei laden).');
   const z = smZeilen(); if (!z.length) return hinweis('Noch keine Angaben für die Stärkemeldung.');
-  const si = smStand().fn.SI, siN = si && si.name.trim(), e = siN ? personZu(siN) : null;
-  const gruss = siN ? `\n${e && personVorname(e) ? personVorname(e) + ' ' : ''}${siN}` : '';
+  const si = smStand().fn.SI, sig = signatur(si && si.name.trim());
   const betreff = `Stärkemeldung ${datumDE()}${S.betreffZusatz ? ' ' + S.betreffZusatz : ''}`;
-  const text = `Hallo,\n\nanbei die Stärkemeldung für den ${datumDE()} (${S.schicht}dienst)${S.betreffZusatz ? ', ' + S.betreffZusatz : ''}.\n\nMit freundlichen Grüßen${gruss}\n`;
-  const anhang = smDateiname().replace('ä', 'ae') + '.pdf', g = 'grenze_' + uid();
+  const satz = `anbei die Stärkemeldung für den ${datumDE()} (${S.schicht}dienst)${S.betreffZusatz ? ', ' + S.betreffZusatz : ''}.`;
+  const text = `Hallo,\n\n${satz}\n\nMit freundlichen Grüßen\n\n` + sig.map(z => (z.l ? z.l + ' ' : '') + z.r).join('\n') + '\n';
+  const F = 'font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#1a1a1a';
+  const html = `<html><body style="${F}"><p>Hallo,</p><p>${esc(satz)}</p><p>Mit freundlichen Grüßen</p>` + (sig.length ? `<table cellspacing="0" cellpadding="0" style="${F};border-collapse:collapse;margin-top:10px">` +
+    sig.map((z, i) => `<tr><td style="padding:1px 14px 1px 0;text-align:right;color:#333">${esc(z.l)}</td><td style="border-left:1.5px solid #222;padding:1px 0 1px 14px;${i === 0 ? 'font-weight:bold;font-size:13pt' : ''}">${esc(z.r) || '&nbsp;'}</td></tr>`).join('') + '</table>' : '') + '</body></html>';
+  const anhang = smDateiname().replace('ä', 'ae') + '.pdf', g = 'grenze_' + uid(), g2 = 'alt_' + uid();
   const eml = [`To: ${S.leitstelleMail}`, `Subject: =?UTF-8?B?${utf8b64(betreff)}?=`, 'X-Unsent: 1', 'MIME-Version: 1.0',
-    `Content-Type: multipart/mixed; boundary="${g}"`, '', `--${g}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
-    zeilen76(utf8b64(text.replace(/\n/g, '\r\n'))), `--${g}`, `Content-Type: application/pdf; name="${anhang}"`,
+    `Content-Type: multipart/mixed; boundary="${g}"`, '', `--${g}`, `Content-Type: multipart/alternative; boundary="${g2}"`, '',
+    `--${g2}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', zeilen76(utf8b64(text.replace(/\n/g, '\r\n'))),
+    `--${g2}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', zeilen76(utf8b64(html)), `--${g2}--`, '',
+    `--${g}`, `Content-Type: application/pdf; name="${anhang}"`,
     `Content-Disposition: attachment; filename="${anhang}"`, 'Content-Transfer-Encoding: base64', '', zeilen76(b64(smPdf(z))), `--${g}--`, ''].join('\r\n');
   speichern(new Blob([eml], { type: 'message/rfc822' }), smDateiname() + '.eml');
   hinweis(`Die Mail „${smDateiname()}.eml“ wurde heruntergeladen. Öffnen – Outlook zeigt die fertige Mail an ${S.leitstelleMail} mit der PDF im Anhang. Dann nur noch Senden.`);
@@ -1052,6 +1069,7 @@ function einstellungen() {
     <div class="feld"><label>Praktikanten</label><input id="ePr" value="${esc(S.prakBez)}"></div>
     <div class="feld"><label>Mail-Adresse der Leitstelle</label><input id="eMl" type="email" value="${esc(S.leitstelleMail)}"></div>
     <div class="feld"><label>Zusatz im Betreff (Dienststelle)</label><input id="eBz" value="${esc(S.betreffZusatz)}"></div>
+    <div class="feld"><label>Mail-Signatur – {name} und {dienstgrad} kommen aus der SI-Funktion; „Telefon | Nummer“ setzt „Telefon“ links</label><textarea id="eSig" style="min-height:130px">${esc(S.signatur)}</textarea></div>
     <div class="k" style="margin-bottom:10px">Alles hier bleibt nur im Browser dieses Rechners und wird nirgends hochgeladen.</div>
     <div class="row" style="justify-content:flex-end"><button data-x="ab">Abbrechen</button><button class="p" data-x="sp">Speichern</button></div>`, d => {
     const v = id => d.querySelector('#' + id).value.trim();
@@ -1075,7 +1093,7 @@ function einstellungen() {
           return { k: z[0], bez: z[1] && !/^führung$/i.test(z[1]) && !/^[+-]\d+$/.test(z[1]) ? z[1] : z[0], fuehrung: z.some(x => /^führung$/i.test(x)), vor: vor ? -vor : 0, nach: nach ? +nach : 0 }; });
       S.checkliste = d.querySelector('#eCk').value.split('\n').map(x => x.trim()).filter(Boolean);
       S.emBez = v('eEm') || 'F{n}'; S.emNr = v('eEn'); S.emAnzahl = +v('eEa') || 0;
-      S.emVersatz = Object.fromEntries(v('eEv').split(/[,;]/).map(x => x.split(':').map(y => y.trim())).filter(x => x[0] && x[1] && !isNaN(+x[1])).map(([n, m]) => [n, +m])); S.prakBez = v('ePr') || 'Prak'; S.leitstelleMail = v('eMl'); S.betreffZusatz = v('eBz');
+      S.emVersatz = Object.fromEntries(v('eEv').split(/[,;]/).map(x => x.split(':').map(y => y.trim())).filter(x => x[0] && x[1] && !isNaN(+x[1])).map(([n, m]) => [n, +m])); S.prakBez = v('ePr') || 'Prak'; S.leitstelleMail = v('eMl'); S.betreffZusatz = v('eBz'); S.signatur = d.querySelector('#eSig').value.trim();
       S.fz.forEach(f => { if (nieAmObjekt(f) && !S.synAus.includes(f.id)) S.synAus.push(f.id); });
       if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
       d.remove(); kopf(); save(); R();
