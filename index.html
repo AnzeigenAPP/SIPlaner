@@ -222,7 +222,7 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
       <h2 id="objTitel">Objektschutz <span class="k" id="synInfo"></span></h2>
       <div class="row noprint oeff">
         <span class="k">Öffnung</span><input type="time" id="von"><span class="k">–</span><input type="time" id="bis">
-        <button class="p" onclick="planErstellen()" title="Plan automatisch vorschlagen, danach frei anpassen">Vorschlag</button>
+        <button class="p" onclick="planErstellen()" title="Plan automatisch erstellen, danach frei anpassen">Plan erstellen</button>
       </div>
       <div class="verf" id="verf"></div>
       <div id="plan"></div>
@@ -468,7 +468,7 @@ function R(planBleibt) {
         <td><input type="time" data-a="pbis" data-i="${i}" value="${esc(p.bis)}"></td>
         <td><select data-a="slot" data-i="${i}">${opts(p)}</select></td>
         <td class="noprint" style="width:1%"><button class="klein" data-a="pdel" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('')}</tbody></table>`
-    : '<div class="leer">Öffnungszeit prüfen und „Vorschlag“ drücken – danach Zeiten und EM frei anpassen.</div>';
+    : '<div class="leer">Öffnungszeit prüfen und „Plan erstellen“ drücken – danach Zeiten und EM frei anpassen.</div>';
   $('#planfuss').innerHTML = `<button class="klein" data-a="zeile">+ Zeile</button>
     ${S.plan.length ? '<button class="klein" data-a="fair" title="Ab jetzt neu und fair auf die eingeplanten EM verteilen">Neu fair planen</button>' : ''}
     <button class="klein" data-a="frueh" title="Objekt schließt heute früher">${S.synEnde ? 'Ende ändern' : 'Früher zu'}</button>
@@ -537,11 +537,18 @@ function planErstellen() {
   const b = bereich(); if (typeof b === 'string') return hinweis(b);
   const ems = S.fz.filter(verfuegbar).sort((a, c) => nrWert(a) - nrWert(c));   // 31, 32, 33 …
   if (b.frei.length && !ems.length) return hinweis('Erst Einsatzmittel eintragen bzw. für das Objekt einplanen.');
+  // Was am Objekt schon vorbei ist, bleibt stehen – geplant wird erst ab jetzt (auf 5 Min aufgerundet)
+  const T = Math.ceil(nowMin() / 5) * 5, laeuft = T > b.start;
+  if (laeuft && T >= b.ende) return hinweis('Am Objekt ist für diesen Dienst nichts mehr zu planen.');
+  const frei = laeuft ? b.frei.map(([a, c]) => [Math.max(a, T), c]).filter(([a, c]) => c > a) : b.frei;
   const go = () => {
-    S.plan = [...verteilen(b.frei, ems), ...lapperZeilen(b.bloecke)].sort((x, y) => minOf(x.von) - minOf(y.von));
-    log(`Vorschlag ${S.schicht}: ${S.plan.length} Zeilen`); save(); R();
+    const vorbei = laeuft ? S.plan.filter(p => !p.lap && minOf(p.von) < T).map(p => minOf(p.bis) > T ? { ...p, bis: tOf(T) } : p) : [];
+    S.plan = [...vorbei, ...verteilen(frei, ems), ...lapperZeilen(b.bloecke)].sort((x, y) => minOf(x.von) - minOf(y.von))
+      .reduce((l, p) => { const v = l[l.length - 1];   // gleiches EM direkt hintereinander = eine Zeile
+        if (v && !v.lap && !p.lap && v.fz && v.fz === p.fz && v.bis === p.von) v.bis = p.bis; else l.push({ ...p }); return l; }, []);
+    log(`Plan ${S.schicht}${laeuft ? ' ab ' + tOf(T) : ''}: ${S.plan.length} Zeilen`); save(); R();
   };
-  S.plan.length ? frage('Neuen Vorschlag erstellen? Der jetzige Plan wird ersetzt.', go) : go();
+  S.plan.length ? frage(laeuft ? `Plan ab ${tOf(T)} neu erstellen? Was schon vorbei ist, bleibt stehen.` : 'Plan neu erstellen? Der jetzige Plan wird ersetzt.', go) : go();
 }
 /** Ab jetzt neu und fair verteilen: wer bisher am wenigsten stand, kommt zuerst */
 function neuFair() {
