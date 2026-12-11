@@ -1,7 +1,14 @@
 <!DOCTYPE html>
+<!--
+  Innendienst-Panel
+  © 2026 Lucas Rockel (@AnzeigenApp). Alle Rechte vorbehalten.
+  Kopieren, Weitergeben, Verändern oder Veröffentlichen – ganz oder in Teilen – nur mit schriftlicher Zustimmung des Urhebers.
+-->
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="Lucas Rockel (@AnzeigenApp)">
+<meta name="copyright" content="© 2026 Lucas Rockel (@AnzeigenApp). Alle Rechte vorbehalten.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Innendienst-Panel</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231e64d8'/%3E%3Cstop offset='1' stop-color='%230a2a6b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='14' width='40' height='26' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M26 48h12M32 40v8' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -49,6 +56,7 @@ button.klein{padding:2px 8px;font-size:13px}
 .synz{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px}
 .hint{font-size:13.5px;color:var(--wn);font-weight:700}
 .pers{width:13px;height:13px;margin-right:5px;color:var(--b);vertical-align:-1px;flex:none}
+.copy{text-align:center;font-size:12px;color:var(--m);padding:6px 14px 18px}
 .version{font-size:11px;color:var(--m);font-weight:400;margin-left:6px}
 .einsatz{border-radius:99px;padding:5px 12px;font-size:14px;color:var(--t);background:var(--c2)}
 .einsatz b{font-size:15px;margin-left:2px}
@@ -267,6 +275,7 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
   </section>
 </main>
 
+<footer class="copy">© 2026 Lucas Rockel (@AnzeigenApp) · Innendienst-Panel · Alle Rechte vorbehalten</footer>
 <script>
 {
 /* Neutrale Version: In dieser Datei stehen keine dienstlichen Daten (keine Namen, Zeiten, Rufnamen, Objekte, Adressen).
@@ -279,7 +288,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '11.12.2026 · 10:30';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '11.12.2026 · 12:40';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1079,7 +1088,7 @@ const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führun
 const versatzText = () => Object.entries(S.emVersatz || {}).map(([n, v]) => `${n}: ${v > 0 ? '+' : ''}${v}`).join(', ');
 function einstellungen() {
   const zeit = (id, v) => `<input type="time" id="${id}" value="${esc(v || '')}">`;
-  dialog(`<h3>⚙ Einstellungen <span class="version">Version ${VERSION}</span></h3>
+  dialog(`<h3>⚙ Einstellungen <span class="version">Version ${VERSION} · © 2026 Lucas Rockel (@AnzeigenApp)</span></h3>
     <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern">Als Datei sichern</button>
       ${'Notification' in window && Notification.permission !== 'granted' ? '<button data-a="benachr">🔔 Systemmeldungen erlauben</button>' : ''}</div>
     <div class="feld"><label>Rufnamen-Präfix (31 → Präfix/31)</label><input id="eP" maxlength="2" inputmode="numeric" value="${esc(S.praefix)}"></div>
