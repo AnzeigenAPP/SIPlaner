@@ -824,7 +824,7 @@ function staerkeZeigen() {
       <input class="nm qs" list="pliste" data-abw="${k}" placeholder="Name, Enter" style="width:170px" autocomplete="off"></div></div>`).join('')}
     </section></div>
     <div class="fuss"><span class="staerke" id="smSt">Stärke ${st.text}${st.delta ? `<small>${st.delta}</small>` : ''}</span>
-      <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF herunterladen</button><button class="g" data-x="mail">📧 Mail mit PDF</button></div></div>`;
+      <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF herunterladen</button><button class="g" data-x="mail" title="Erstellt die PDF und eine Outlook-Mail an die Leitstelle mit der PDF im Anhang">📧 Outlook öffnen (mit PDF)</button></div></div>`;
   const vorhanden = document.querySelector('.ovl .sm');
   const o = vorhanden ? vorhanden.closest('.ovl') : popup('', 'dunkel smbox'), box = o.querySelector('.box');
   const scroll = box.scrollTop; box.innerHTML = html; box.scrollTop = scroll;
@@ -975,7 +975,7 @@ function smMail() {
     `--${g}`, `Content-Type: application/pdf; name="${anhang}"`,
     `Content-Disposition: attachment; filename="${anhang}"`, 'Content-Transfer-Encoding: base64', '', zeilen76(b64(smPdf(z))), `--${g}--`, ''].join('\r\n');
   speichern(new Blob([eml], { type: 'message/rfc822' }), smDateiname() + '.eml');
-  hinweis(`Die Mail „${smDateiname()}.eml“ wurde heruntergeladen. Öffnen – Outlook zeigt die fertige Mail an ${S.leitstelleMail} mit der PDF im Anhang. Dann nur noch Senden.`);
+  hinweis(`Die PDF ist erstellt und hängt an der Mail „${smDateiname()}.eml“. Die Datei unten im Browser öffnen – Outlook zeigt die fertige Mail an ${S.leitstelleMail} mit PDF. Tipp: im Download-Menü „Dateien dieses Typs immer öffnen“ wählen, dann geht Outlook künftig direkt auf.`);
 }
 
 /* ---------- Laden und Sichern der Einstellungen ---------- */
