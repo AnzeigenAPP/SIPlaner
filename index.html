@@ -271,8 +271,8 @@ details.weitere .tiles{margin-top:10px}
     <div class="emkopf">
       <h2>Einsatzmittel</h2>
       <span class="k noprint" id="neuVorschau"></span>
-      <input class="noprint" id="neuNr" placeholder="Nummer" inputmode="numeric">
-      <button class="p noprint" onclick="fzNeu()">+ EM</button>
+      <input class="noprint" id="neuNr" placeholder="Einsatzmittel" inputmode="numeric">
+      <button class="p noprint" onclick="fzNeu()">Hinzufügen</button>
     </div>
     <div class="schnell noprint" id="schnell"></div>
     <div class="tiles" id="em"></div>
@@ -327,7 +327,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '11.12.2026 · 18:00';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '11.12.2026 · 18:30';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -434,7 +434,7 @@ const istLapper = f => !!lapperVon(f);
 const objLapperDef = () => S.lapperListe.find(l => l.objekt && l.von && l.bis);
 const istObjLapper = f => { const l = objLapperDef(); return !!l && formatNr(l.nr) === f.nr; };
 const nieAmObjekt = f => S.nieObjekt.some(x => x && formatNr(x) === f.nr);
-const verfuegbar = f => !istObjLapper(f) && !S.synAus.includes(f.id);
+const verfuegbar = f => !istObjLapper(f) && !S.synAus.includes(f.id) && (!f.schicht || f.schicht === S.schicht);
 /** Bezeichnung in der Kachel: Lapper am Objekt / Spätlapper / Nachtlapper */
 const lapArt = l => !l ? '' : l.objekt ? 'Lapper ' + objName() : ({ 'Früh': 'Frühlapper', 'Spät': 'Spätlapper', 'Nacht': 'Nachtlapper' }[l.dienst] || 'Lapper');
 /** Reihenfolge der Kacheln: nach Rufname, „nie am Objekt“ ganz unten */
@@ -496,7 +496,7 @@ function R(planBleibt) {
   const sorted = S.fz.slice().sort(kachelSort);
   const schnellKnopf = nr => `<button data-a="schnell" data-nr="${esc(nr)}" title="Einsatzmittel hinzufügen">+ ${esc(nr)}</button>`;
   const fehlend = S.emSchnell.map(formatNr).filter(nr => nr && !S.fz.some(f => f.nr === nr)), istNie = nr => S.nieObjekt.some(x => formatNr(x) === nr);
-  $('#schnell').innerHTML = fehlend.filter(nr => !istNie(nr)).map(schnellKnopf).join('');
+  $('#schnell').innerHTML = fehlend.slice().sort((a, c) => (+a.replace(/\D/g, '')) - (+c.replace(/\D/g, ''))).map(schnellKnopf).join('');
   // Dienstwechsel: Einsatzmittel aus dem vorigen Dienst bleiben stehen, bis „Übernahme“ gedrückt wird
   const altFz = S.fz.filter(f => f.schicht && f.schicht !== S.schicht);
   if (altFz.length) $('#start').innerHTML += `<div class="card wechsel noprint">🔁 <b>${esc(S.schicht)}dienst</b> – die Einsatzmittel aus dem ${esc(altFz[0].schicht)}dienst stehen noch da.
@@ -530,8 +530,8 @@ function R(planBleibt) {
   };
   const haupt = sorted.filter(f => !nieAmObjekt(f)), neben = sorted.filter(f => nieAmObjekt(f)), nebenFehlt = fehlend.filter(istNie);
   $('#em').innerHTML = (haupt.map(kachel).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`) +
-    (neben.length || nebenFehlt.length ? `<details class="weitere" ${weitereOffen ? 'open' : ''}><summary>Weitere Einsatzmittel: ${esc([...neben.map(f => f.nr), ...nebenFehlt].join(', '))}</summary>
-      ${nebenFehlt.length ? `<div class="schnell" style="margin:10px 0 0">${nebenFehlt.map(schnellKnopf).join('')}</div>` : ''}
+    (neben.length || nebenFehlt.length ? `<details class="weitere" ${weitereOffen ? 'open' : ''}><summary>Weitere Einsatzmittel</summary>
+      ${nebenFehlt.length && !neben.length ? '<div class="k" style="margin-top:8px">Über die Leiste oben hinzufügen.</div>' : ''}
       <div class="tiles">${neben.map(kachel).join('')}</div></details>` : '');
 
   /* Objektschutz */
@@ -543,6 +543,7 @@ function R(planBleibt) {
     .filter(nr => !S.nieObjekt.some(x => formatNr(x) === nr)).sort((a, c) => (+a.replace(/\D/g, '')) - (+c.replace(/\D/g, '')));
   $('#verf').innerHTML = kand.length ? '<span class="k">Am Objekt einplanen:</span>' + kand.map(nr => { const f = S.fz.find(x => x.nr === nr);
     if (nr === olNr) return `<button class="${S.lapAus ? 'aus' : ''}" data-a="lapverf" title="Lapper mit festem Block ${esc(OL.von)}–${esc(OL.bis)} – antippen: an / aus">${esc(nr)} Lapper</button>`;
+    if (f && f.schicht && f.schicht !== S.schicht) return `<button class="aus" data-a="uebernahme" data-id="${f.id}" title="noch aus dem ${esc(f.schicht)}dienst – antippen = Übernahme">${esc(nr)}</button>`;
     if (f) return `<button class="${verfuegbar(f) ? '' : 'aus'}" data-a="verf" data-id="${f.id}" title="antippen: einplanen / verhindert">${esc(nr)}</button>`;
     return `<button class="neu" data-a="verfneu" data-nr="${esc(nr)}" title="noch nicht da – antippen: Einsatzmittel anlegen und einplanen">+ ${esc(nr)}</button>`; }).join('') : '';
   if (planBleibt) document.querySelectorAll('.plan tr').forEach((tr, i) =>
@@ -593,7 +594,7 @@ function bereich() {
   const bw = bewachung(); if (!bw) return 'Bitte zuerst die Öffnungszeit eintragen.';
   let [bv, bb] = bw; if (S.synEnde) bb = Math.min(bb, minOf(S.synEnde));
   const da = minOf(da0), db = minOf(db0);
-  const start = Math.max(bv, da), ende = Math.min(bb, db <= da ? db + 1440 : db);
+  const start = Math.max(bv, da), ende = Math.min(bb, (db <= da ? db + 1440 : db) + VORLAUF);
   if (ende <= start) return `Im ${S.schicht}dienst muss das Objekt nicht bewacht werden (Bewachung ${spanne(tOf(bv), tOf(bb))}).`;
   const L = S.lapAus ? null : objLapperDef();
   const bloecke = (L ? [{ a: minOf(L.von), b: S.synEnde ? Math.min(minOf(L.bis), minOf(S.synEnde)) : minOf(L.bis), nr: formatNr(L.nr) }] : [])
@@ -630,7 +631,8 @@ function planErstellen() {
   const T = Math.ceil(nowMin() / 5) * 5, laeuft = T > b.start;
   if (laeuft && T >= b.ende) return hinweis('Am Objekt ist für diesen Dienst nichts mehr zu planen.');
   const frei = laeuft ? b.frei.map(([a, c]) => [Math.max(a, T), c]).filter(([a, c]) => c > a) : b.frei;
-  let ems = S.fz.filter(verfuegbar).sort((a, c) => nrWert(a) - nrWert(c));   // 31, 32, 33 …
+  const versatz = f => { const e = emListe().find(x => x.nr === f.nr); return e ? +((S.emVersatz || {})[e.n] || 0) : 0; };
+  let ems = S.fz.filter(verfuegbar).sort((a, c) => (versatz(a) - versatz(c)) || (nrWert(a) - nrWert(c)));   // 31, 32, 33 … Spätwagen zuletzt
   if (frei.length && !ems.length) return hinweis('Erst Einsatzmittel eintragen bzw. für das Objekt einplanen.');
   let anteile = null;
   if (laeuft && ems.length) {
@@ -640,11 +642,12 @@ function planErstellen() {
     for (;;) { const z = ziel(ems), raus = ems.filter(f => z - stand(f) < MIN_ABSCHNITT);
       if (!raus.length || raus.length === ems.length) break; ems = ems.filter(f => !raus.includes(f)); }
     const z = ziel(ems), gerade = S.plan.filter(p => minOf(p.von) < T && minOf(p.bis) >= T).map(p => p.fz);
-    ems.sort((a, c) => (gerade.includes(a.id) - gerade.includes(c.id)) || (stand(a) - stand(c)) || (nrWert(a) - nrWert(c)));
+    ems.sort((a, c) => (versatz(a) - versatz(c)) || (gerade.includes(a.id) - gerade.includes(c.id)) || (stand(a) - stand(c)) || (nrWert(a) - nrWert(c)));
     anteile = ems.map(f => Math.max(z - stand(f), 1));
   }
   const go = () => {
-    const vorbei = laeuft ? S.plan.filter(p => minOf(p.von) < T).map(p => minOf(p.bis) > T ? { ...p, bis: tOf(T) } : { ...p }) : [];
+    const vorbei = laeuft ? S.plan.filter(p => minOf(p.von) < T).map(p => minOf(p.bis) > T ? { ...p, bis: tOf(T) } : { ...p })
+      : S.plan.filter(p => !p.lap && minOf(p.bis) <= b.start).map(p => ({ ...p }));   // vorheriger Dienst bleibt stehen
     const lapDa = vorbei.some(p => p.lap);   // Lapper schon im Plan: nur ab jetzt ergänzen, sonst ganzer Block
     const lap = lapperZeilen(b.bloecke.map(x => laeuft && lapDa ? { ...x, a: Math.max(x.a, T) } : x).filter(x => x.b > x.a));
     S.plan = [...vorbei, ...verteilen(frei, ems, anteile), ...lap].sort((x, y) => minOf(x.von) - minOf(y.von))
@@ -652,7 +655,10 @@ function planErstellen() {
         if (v && !!v.lap === !!p.lap && (v.fz || v.label) && (v.fz || v.label) === (p.fz || p.label) && v.bis === p.von) v.bis = p.bis; else l.push({ ...p }); return l; }, []);
     log(`Plan ${S.schicht}${laeuft ? ' ab ' + tOf(T) + ' (' + ems.map(f => f.nr).join(', ') + ')' : ''}: ${S.plan.length} Zeilen`); save(); R();
   };
-  S.plan.length ? frage(laeuft ? `Ab ${tOf(T)} weiterplanen mit ${ems.map(f => f.nr).join(', ') || 'Lapper'}? Was schon vorbei ist, bleibt stehen; wer schon genug am Objekt stand, wird nicht mehr eingeplant.` : 'Plan neu erstellen? Der jetzige Plan wird ersetzt.', go) : go();
+  const altDienst = !laeuft && S.plan.some(p => minOf(p.bis) <= b.start);
+  S.plan.length ? frage(laeuft ? `Ab ${tOf(T)} weiterplanen mit ${ems.map(f => f.nr).join(', ') || 'Lapper'}? Was schon vorbei ist, bleibt stehen; wer schon genug am Objekt stand, wird nicht mehr eingeplant.`
+    : altDienst ? `${objName()} für den ${S.schicht}dienst planen (ab ${tOf(b.start)}, ${ems.map(f => f.nr).join(', ') || 'nur Lapper'})? Die Zeilen aus dem vorherigen Dienst bleiben stehen.`
+    : 'Plan neu erstellen? Der jetzige Plan wird ersetzt.', go) : go();
 }
 /** Objekt schließt heute früher: jetzt, in 30 Min oder zu einer Uhrzeit */
 function frueherZu() {
@@ -684,7 +690,8 @@ function dienstwechsel() {
     Bei der Übergabe am jeweiligen Einsatzmittel „Übernahme“ drücken und die neue Besatzung eintragen.</p>
     <div class="row" style="justify-content:flex-end"><button data-x="spaeter">Einzeln übernehmen</button><button class="p" data-x="alle">Alle übernehmen</button></div>`, null, true);
   d.addEventListener('click', e => { const x = e.target.dataset && e.target.dataset.x; if (!x) return;
-    if (x === 'alle') alt.forEach(uebernahme); d.remove(); save(); R(); });
+    d.remove();
+    if (x === 'alle') { alt.forEach(uebernahme); save(); R(); planErstellen(); } else { save(); R(); } });
 }
 function neuerTag() {
   frage('Neuen Tag beginnen? Einsatzmittel, Plan, Anmerkungen und Verlauf werden geleert. Einstellungen bleiben.', () => {
@@ -1275,9 +1282,9 @@ function dialog(html, onOpen, wichtig) {
   d.addEventListener('click', e => { if (e.target === d) d.remove(); });
   document.body.appendChild(d); if (onOpen) onOpen(d); return d;
 }
-function hinweis(t) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button class="p">OK</button></div>`, null, true);
+function hinweis(t, wichtig) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button class="p">OK</button></div>`, null, wichtig);
   d.querySelector('button').onclick = () => d.remove(); }
-function frage(t, ok) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`, null, true);
+function frage(t, ok, wichtig) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`, null, wichtig);
   const [nein, ja] = d.querySelectorAll('button'); nein.onclick = () => d.remove(); ja.onclick = () => { d.remove(); ok(); }; }
 const lapperText = () => S.lapperListe.map(l => [l.nr, l.bez, l.von && l.bis ? `${l.von}-${l.bis}` : '', l.dienst || '', l.objekt ? 'Objekt' : ''].filter(Boolean).join(', ')).join('\n');
 const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führung' : '', f.vor ? '-' + f.vor : '', f.nach ? '+' + f.nach : '', f.wagen ? 'Wagen ' + f.wagen : ''].filter(Boolean).join(', ')).join('\n');
@@ -1381,7 +1388,7 @@ document.addEventListener('click', e => {
     case 'verfneu': return fzNeu(b.dataset.nr);
     case 'schnell': return fzNeu(b.dataset.nr);
     case 'uebernahme': uebernahme(f); wahlFz = f.id; wahlText = ''; save(); R(); { const i = document.querySelector('[data-a="bsuch"]'); if (i) i.focus(); } return;
-    case 'alleueber': S.fz.filter(x => x.schicht && x.schicht !== S.schicht).forEach(uebernahme); break;
+    case 'alleueber': S.fz.filter(x => x.schicht && x.schicht !== S.schicht).forEach(uebernahme); save(); R(); return planErstellen();
     case 'check': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t, k = ckKey(t); S.check[k] = S.check[k] ? '' : hm(new Date());
       log(t + (S.check[k] ? ' ✓' : ' – zurückgenommen')); break; }
     case 'checkweg': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t;
