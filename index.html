@@ -89,6 +89,7 @@ button.ess.ja{background:rgba(74,222,128,.16);color:var(--ok);border:1px solid v
 .start{border-color:var(--wn);background:rgba(251,191,36,.08)}
 .verf{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:9px}
 .verf button{border-radius:99px;padding:3px 11px;font-size:13.5px;font-weight:700;color:var(--ok);border-color:var(--okd);background:rgba(74,222,128,.1)}
+.verf button.neu{color:var(--b);border:1px dashed var(--b);background:transparent;font-weight:600;animation:none;box-shadow:none}
 .verf button.aus{color:var(--m);border-color:var(--l);background:transparent;text-decoration:line-through;font-weight:400}
 .plan{width:100%;border-collapse:collapse;margin-top:8px}
 .plan td{padding:4px 3px;border-bottom:1px solid var(--l)}
@@ -160,7 +161,10 @@ details summary{cursor:pointer;color:var(--b);font-weight:600;font-size:14px}
 /* Fragemaske Stärkemeldung: breit, alles auf einen Blick */
 .box.smbox{max-width:min(1560px,calc(100vw - 20px));padding:14px 18px}
 .sm h3{font-size:19px}
-.sm .spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:0 24px;align-items:start}
+.sm .spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:0 26px;align-items:start}
+.sm .z.wagen{grid-template-columns:104px 1fr 1fr .75fr 78px 78px}
+.sm .lb input.rn{display:block;width:76px;margin-top:2px;padding:1px 5px;font-size:12px;font-weight:600;color:var(--m)}
+.sm input.prak{border-style:dashed}
 .sm .spalten>section>h4:first-child{margin-top:10px}
 .sm input,.sm select{padding:4px 6px;font-size:13.5px}
 .sm .fuss{position:sticky;bottom:-14px;background:var(--c);padding:10px 0 4px;margin-top:8px;border-top:1px solid var(--l)}
@@ -275,7 +279,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '11.12.2026 · 09:15';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '11.12.2026 · 10:30';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -298,7 +302,7 @@ const einLeer = () => ({ praefix: '', dienste: { 'Früh': ['', ''], 'Spät': [''
   emBez: 'F{n}', emNr: '', emAnzahl: 3, emVersatz: {}, emSchnell: [], prakBez: 'Prak', dienststelle: '', leitstelleMail: '', betreffZusatz: '', signatur: '{name}\n{dienstgrad}',
   checkliste: ['Mülltonnen reingeholt', 'Stärkemeldung an Leitstelle gesendet @Beginn', 'Objektplan in Gruppe gesendet @Beginn'] });
 const tagLeer = () => ({ datum: heute(), schicht: 'Früh', von: '', bis: '', fz: [], plan: [], planGezeigt: '', notiz: '', log: [],
-  synAus: [], synEnde: '', sm: null, toastWeg: [], check: {} });
+  synAus: [], lapAus: false, synEnde: '', sm: null, toastWeg: [], check: {} });
 const konfiguriert = () => DIENST_NAMEN.some(d => S.dienste[d] && S.dienste[d][0] && S.dienste[d][1]);
 
 /** ältere Lapper-Angaben (lapper + objLapper) in die Lapper-Liste übernehmen */
@@ -468,14 +472,17 @@ function R(planBleibt) {
   const jetzt = slotJetzt(), n0 = nowMin(), bw = bewachung();
   $('#objTitel').firstChild.textContent = 'Objektschutz ' + (S.objekt || '') + ' ';
   $('#synInfo').innerHTML = S.synEnde ? `<span class="ende">heute beendet ${esc(S.synEnde)}</span>` : bw ? `Bewachung ${spanne(tOf(bw[0]), tOf(bw[1]))}` : '';
-  const verfListe = sorted.filter(f => !istObjLapper(f) && !nieAmObjekt(f));
-  $('#verf').innerHTML = verfListe.length
-    ? '<span class="k">Am Objekt einplanen:</span>' + verfListe.map(f =>
-      `<button class="${verfuegbar(f) ? '' : 'aus'}" data-a="verf" data-id="${f.id}" title="antippen: einplanen / verhindert">${esc(f.nr)}</button>`).join('') : '';
+  const OL = objLapperDef(), olNr = OL ? formatNr(OL.nr) : '';
+  const kand = [...new Set([...S.emSchnell.map(formatNr), ...S.fz.map(f => f.nr), olNr].filter(Boolean))]
+    .filter(nr => !S.nieObjekt.some(x => formatNr(x) === nr)).sort((a, c) => (+a.replace(/\D/g, '')) - (+c.replace(/\D/g, '')));
+  $('#verf').innerHTML = kand.length ? '<span class="k">Am Objekt einplanen:</span>' + kand.map(nr => { const f = S.fz.find(x => x.nr === nr);
+    if (nr === olNr) return `<button class="${S.lapAus ? 'aus' : ''}" data-a="lapverf" title="Lapper mit festem Block ${esc(OL.von)}–${esc(OL.bis)} – antippen: an / aus">${esc(nr)} Lapper</button>`;
+    if (f) return `<button class="${verfuegbar(f) ? '' : 'aus'}" data-a="verf" data-id="${f.id}" title="antippen: einplanen / verhindert">${esc(nr)}</button>`;
+    return `<button class="neu" data-a="verfneu" data-nr="${esc(nr)}" title="noch nicht da – antippen: Einsatzmittel anlegen und einplanen">+ ${esc(nr)}</button>`; }).join('') : '';
   if (planBleibt) document.querySelectorAll('.plan tr').forEach((tr, i) =>
     tr.className = S.plan[i] === jetzt ? 'jetzt' : (S.plan[i] && minOf(S.plan[i].bis) <= n0 ? 'vorbei' : ''));
-  const opts = p => (p.label && !p.fz ? `<option value="">${esc(p.label)}</option>` : '<option value="">– EM –</option>') +
-      sorted.map(f => `<option value="${f.id}" ${f.id === p.fz ? 'selected' : ''}>${esc(f.nr)}</option>`).join('');
+  const opts = p => (p.label && !p.fz ? `<option value="">${esc(p.label.replace(' (Lapper)', ''))} Lapper</option>` : '<option value="">– EM –</option>') +
+      sorted.map(f => `<option value="${f.id}" ${f.id === p.fz ? 'selected' : ''}>${esc(f.nr)}${p.lap && f.id === p.fz ? ' Lapper' : ''}</option>`).join('');
   if (!planBleibt) S.plan.sort((a, b) => minOf(a.von) - minOf(b.von));
   if (!planBleibt) $('#plan').innerHTML = S.plan.length
     ? `<table class="plan"><tbody>${S.plan.map((p, i) => `<tr class="${jetzt === p ? 'jetzt' : (minOf(p.bis) <= n0 ? 'vorbei' : '')}">
@@ -485,7 +492,6 @@ function R(planBleibt) {
         <td class="noprint" style="width:1%"><button class="klein" data-a="pdel" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="leer">Öffnungszeit prüfen und „Plan erstellen“ drücken – danach Zeiten und EM frei anpassen.</div>';
   $('#planfuss').innerHTML = `<button class="klein" data-a="zeile">+ Zeile</button>
-    ${S.plan.length ? '<button class="klein" data-a="fair" title="Ab jetzt neu und fair auf die eingeplanten EM verteilen">Neu fair planen</button>' : ''}
     <button class="klein" data-a="frueh" title="Objekt schließt heute früher">${S.synEnde ? 'Ende ändern' : 'Früher zu'}</button>
     <span class="rechts">${!S.plan.length ? '' : planNeu() ? '<button class="neu" data-a="zeigen">Neuer Plan – anzeigen</button>' : '<button data-a="zeigen">Plan anzeigen</button>'}</span>`;
 
@@ -514,7 +520,7 @@ function fzNeu(direkt) {
   log(nr + ' eingetragen'); $('#neuNr').value = ''; $('#neuVorschau').textContent = '';
   save(); R(); if (!direkt) $('#neuNr').focus();
 }
-/** Zeitraum am Objekt in diesem Dienst, ohne festen Lapper-Block */
+/** Zeitraum am Objekt in diesem Dienst; fester Lapper-Block nur, wenn der Lapper eingeplant ist */
 function bereich() {
   const [da0, db0] = S.dienste[S.schicht] || [];
   if (!da0 || !db0) return `Für den ${S.schicht}dienst sind keine Dienstzeiten eingetragen. Bitte unter ⚙ eintragen oder Daten laden.`;
@@ -523,64 +529,64 @@ function bereich() {
   const da = minOf(da0), db = minOf(db0);
   const start = Math.max(bv, da), ende = Math.min(bb, db <= da ? db + 1440 : db);
   if (ende <= start) return `Im ${S.schicht}dienst muss das Objekt nicht bewacht werden (Bewachung ${spanne(tOf(bv), tOf(bb))}).`;
-  const L = objLapperDef();
+  const L = S.lapAus ? null : objLapperDef();
   const bloecke = (L ? [{ a: minOf(L.von), b: S.synEnde ? Math.min(minOf(L.bis), minOf(S.synEnde)) : minOf(L.bis), nr: formatNr(L.nr) }] : [])
     .filter(x => x.b > x.a && x.b > start && x.a < ende);
   let frei = [[start, ende]];
   for (const x of bloecke) frei = frei.flatMap(([a, b]) => [[a, Math.min(b, x.a)], [Math.max(a, x.b), b]]).filter(([a, b]) => b > a);
   return { start, ende, bloecke, frei };
 }
-/** freie Zeit gleichmäßig auf die EM verteilen (je EM ein Abschnitt, mindestens MIN_ABSCHNITT Minuten) */
-function verteilen(frei, ems) {
+/** freie Zeit auf die EM verteilen – gleich (je EM ein Abschnitt, mind. MIN_ABSCHNITT) oder nach Anteilen */
+function verteilen(frei, ems, anteile) {
   const gesamt = frei.reduce((s, [a, b]) => s + b - a, 0); if (gesamt <= 0 || !ems.length) return [];
-  const n = S.teile === 'auto' ? Math.max(1, Math.min(8, ems.length, Math.floor(gesamt / MIN_ABSCHNITT))) : +S.teile;
-  const grenzen = Array.from({ length: n + 1 }, (_, i) => i === n ? gesamt : Math.round(gesamt * i / n / 5) * 5), plan = [];
-  for (let i = 0; i < n; i++) {
+  let liste = ems, gew = anteile;
+  if (!gew) { const n = S.teile === 'auto' ? Math.max(1, Math.min(8, ems.length, Math.floor(gesamt / MIN_ABSCHNITT))) : +S.teile;
+    liste = Array.from({ length: n }, (_, i) => ems[i % ems.length]); gew = liste.map(() => 1); }
+  const summe = gew.reduce((a, b) => a + b, 0) || 1; let acc = 0;
+  const grenzen = [0, ...gew.map((g, i) => { acc += g; return i === gew.length - 1 ? gesamt : Math.round(gesamt * acc / summe / 5) * 5; })], plan = [];
+  for (let i = 0; i < liste.length; i++) {
     let off = 0;
     for (const [fa, fb] of frei) {
       const s0 = Math.max(grenzen[i], off), s1 = Math.min(grenzen[i + 1], off + fb - fa);
-      if (s1 > s0) plan.push({ von: tOf(fa + s0 - off), bis: tOf(fa + s1 - off), fz: ems[i % ems.length].id });
+      if (s1 > s0) plan.push({ von: tOf(fa + s0 - off), bis: tOf(fa + s1 - off), fz: liste[i].id });
       off += fb - fa;
     }
   }
   return plan;
 }
 const lapperZeilen = bloecke => bloecke.map(x => { const f = S.fz.find(f => f.nr === x.nr);
-  return { von: tOf(x.a), bis: tOf(x.b), fz: f ? f.id : '', label: x.nr + ' (Lapper)', lap: true }; });
+  return { von: tOf(x.a), bis: tOf(x.b), fz: f ? f.id : '', label: x.nr, lap: true }; });
+/** Plan erstellen. Läuft der Dienst schon: Vergangenes bleibt, bisher gestandene Zeit zählt mit,
+    wer schon genug stand, fällt raus, der Rest wird so verteilt, dass am Ende alle etwa gleich lang standen. */
 function planErstellen() {
   S.von = $('#von').value; S.bis = $('#bis').value;
   const b = bereich(); if (typeof b === 'string') return hinweis(b);
-  const ems = S.fz.filter(verfuegbar).sort((a, c) => nrWert(a) - nrWert(c));   // 31, 32, 33 …
-  if (b.frei.length && !ems.length) return hinweis('Erst Einsatzmittel eintragen bzw. für das Objekt einplanen.');
-  // Was am Objekt schon vorbei ist, bleibt stehen – geplant wird erst ab jetzt (auf 5 Min aufgerundet)
   const T = Math.ceil(nowMin() / 5) * 5, laeuft = T > b.start;
   if (laeuft && T >= b.ende) return hinweis('Am Objekt ist für diesen Dienst nichts mehr zu planen.');
   const frei = laeuft ? b.frei.map(([a, c]) => [Math.max(a, T), c]).filter(([a, c]) => c > a) : b.frei;
+  let ems = S.fz.filter(verfuegbar).sort((a, c) => nrWert(a) - nrWert(c));   // 31, 32, 33 …
+  if (frei.length && !ems.length) return hinweis('Erst Einsatzmittel eintragen bzw. für das Objekt einplanen.');
+  let anteile = null;
+  if (laeuft && ems.length) {
+    const stand = f => S.plan.filter(p => p.fz === f.id).reduce((s, p) => s + Math.max(0, Math.min(minOf(p.bis), T) - minOf(p.von)), 0);
+    const rest = frei.reduce((s, [a, c]) => s + c - a, 0);
+    const ziel = l => (l.reduce((s, f) => s + stand(f), 0) + rest) / l.length;
+    for (;;) { const z = ziel(ems), raus = ems.filter(f => z - stand(f) < MIN_ABSCHNITT);
+      if (!raus.length || raus.length === ems.length) break; ems = ems.filter(f => !raus.includes(f)); }
+    const z = ziel(ems), gerade = S.plan.filter(p => minOf(p.von) < T && minOf(p.bis) >= T).map(p => p.fz);
+    ems.sort((a, c) => (gerade.includes(a.id) - gerade.includes(c.id)) || (stand(a) - stand(c)) || (nrWert(a) - nrWert(c)));
+    anteile = ems.map(f => Math.max(z - stand(f), 1));
+  }
   const go = () => {
-    const vorbei = laeuft ? S.plan.filter(p => !p.lap && minOf(p.von) < T).map(p => minOf(p.bis) > T ? { ...p, bis: tOf(T) } : p) : [];
-    S.plan = [...vorbei, ...verteilen(frei, ems), ...lapperZeilen(b.bloecke)].sort((x, y) => minOf(x.von) - minOf(y.von))
+    const vorbei = laeuft ? S.plan.filter(p => minOf(p.von) < T).map(p => minOf(p.bis) > T ? { ...p, bis: tOf(T) } : { ...p }) : [];
+    const lapDa = vorbei.some(p => p.lap);   // Lapper schon im Plan: nur ab jetzt ergänzen, sonst ganzer Block
+    const lap = lapperZeilen(b.bloecke.map(x => laeuft && lapDa ? { ...x, a: Math.max(x.a, T) } : x).filter(x => x.b > x.a));
+    S.plan = [...vorbei, ...verteilen(frei, ems, anteile), ...lap].sort((x, y) => minOf(x.von) - minOf(y.von))
       .reduce((l, p) => { const v = l[l.length - 1];   // gleiches EM direkt hintereinander = eine Zeile
-        if (v && !v.lap && !p.lap && v.fz && v.fz === p.fz && v.bis === p.von) v.bis = p.bis; else l.push({ ...p }); return l; }, []);
-    log(`Plan ${S.schicht}${laeuft ? ' ab ' + tOf(T) : ''}: ${S.plan.length} Zeilen`); save(); R();
+        if (v && !!v.lap === !!p.lap && (v.fz || v.label) && (v.fz || v.label) === (p.fz || p.label) && v.bis === p.von) v.bis = p.bis; else l.push({ ...p }); return l; }, []);
+    log(`Plan ${S.schicht}${laeuft ? ' ab ' + tOf(T) + ' (' + ems.map(f => f.nr).join(', ') + ')' : ''}: ${S.plan.length} Zeilen`); save(); R();
   };
-  S.plan.length ? frage(laeuft ? `Plan ab ${tOf(T)} neu erstellen? Was schon vorbei ist, bleibt stehen.` : 'Plan neu erstellen? Der jetzige Plan wird ersetzt.', go) : go();
-}
-/** Ab jetzt neu und fair verteilen: wer bisher am wenigsten stand, kommt zuerst */
-function neuFair() {
-  const b = bereich(); if (typeof b === 'string') return hinweis(b);
-  const T = Math.ceil(nowMin() / 5) * 5;
-  if (T <= b.start) return planErstellen();
-  if (T >= b.ende) return hinweis('Für heute ist am Objekt nichts mehr zu planen.');
-  const ems = S.fz.filter(verfuegbar);
-  if (!ems.length) return hinweis('Kein Einsatzmittel für das Objekt eingeplant.');
-  const bleibt = S.plan.filter(p => p.lap || minOf(p.von) < T).map(p => !p.lap && minOf(p.bis) > T ? { ...p, bis: tOf(T) } : p);
-  const vorher = bleibt.filter(p => !p.lap && minOf(p.bis) === T).map(p => p.fz);
-  ems.sort((a, c) => (vorher.includes(a.id) - vorher.includes(c.id)) || (gestanden(a) - gestanden(c)) || (nrWert(a) - nrWert(c)));
-  const frei = b.frei.map(([a, c]) => [Math.max(a, T), c]).filter(([a, c]) => c > a);
-  frage(`Ab ${tOf(T)} neu und fair verteilen auf ${ems.map(f => f.nr).join(', ')}?`, () => {
-    S.plan = [...bleibt, ...verteilen(frei, ems)].filter(p => minOf(p.bis) > minOf(p.von)).sort((x, y) => minOf(x.von) - minOf(y.von));
-    log('Objekt ab ' + tOf(T) + ' neu fair geplant'); save(); R();
-  });
+  S.plan.length ? frage(laeuft ? `Ab ${tOf(T)} weiterplanen mit ${ems.map(f => f.nr).join(', ') || 'Lapper'}? Was schon vorbei ist, bleibt stehen; wer schon genug am Objekt stand, wird nicht mehr eingeplant.` : 'Plan neu erstellen? Der jetzige Plan wird ersetzt.', go) : go();
 }
 /** Objekt schließt heute früher: jetzt, in 30 Min oder zu einer Uhrzeit */
 function frueherZu() {
@@ -715,7 +721,7 @@ function cebiusZeigen() {
 }
 
 /* ---------- Stärkemeldung für die Leitstelle ---------- */
-const ABW = ['Krank', 'Urlaub', 'Fortbildung', 'Vario'];      // zählen nicht zur Stärke
+const ABW = ['Krank', 'Urlaub', 'Fortbildung', 'Vario'];      // zählen nicht zur Stärke (weitere Spalten in der Meldung möglich)
 const dz = () => S.dienste[S.schicht] || ['', ''];
 const versetzt = (t, a, b) => t[0] && t[1] ? [tOf(minOf(t[0]) + a), tOf(minOf(t[1]) + b)] : t.slice();
 const smZeit = (key, def) => (S.smZeiten[S.schicht + '|' + key] || def || dz()).slice();   // immer Kopie
@@ -724,48 +730,55 @@ const emStd = n => { const v = +((S.emVersatz || {})[n] || 0); return versetzt(d
 const smLabel = (bez, dienst) => `${DIENST_PRAEFIX[dienst] || DIENST_PRAEFIX[S.schicht] || ''}-${bez}`;
 const emLabel = n => (S.emBez || 'F{n}').replace('{n}', n);
 const istKA = n => /^P?KA(in)?$/i.test(String(n).trim().split(/\s+/).pop() || '');   // Anwärter zählen nicht
-/** Einsatzmittel der Meldung: F1 … Fn mit Rufname aus der Vorlage (oder alle Kacheln ohne Lapper) */
+const smAktuell = () => !!S.sm && S.sm.v === 3 && S.sm.datum === S.datum && S.sm.schicht === S.schicht;
+/** Rufname je Zeile: vorgewählt (31/32/33, 35/37/39), in der Meldung änderbar (z. B. 37 als F3 bei Defekt) */
+const slotNr = (key, def) => (smAktuell() && S.sm.nr[key]) || def;
+/** Einsatzmittel der Meldung: F1 … Fn */
 function emListe() {
   if (S.emNr && +S.emAnzahl > 0) return Array.from({ length: +S.emAnzahl }, (_, i) => {
-    const n = String(i + 1), nr = formatNr(S.emNr.replace('{n}', n)); return { n, nr, f: S.fz.find(f => f.nr === nr) }; });
-  return S.fz.filter(f => !istLapper(f)).sort(kachelSort).map(f => ({ n: endziffer(f), nr: f.nr, f }));
+    const n = String(i + 1), nr = slotNr('em:' + n, formatNr(S.emNr.replace('{n}', n))); return { n, key: 'em:' + n, nr, f: S.fz.find(f => f.nr === nr) }; });
+  return S.fz.filter(f => !istLapper(f)).sort(kachelSort).map(f => ({ n: endziffer(f), key: 'em:' + f.nr, nr: f.nr, f }));
 }
-const extraWagen = () => { const l = emListe(); return S.fz.filter(f => !istLapper(f) && !l.some(e => e.nr === f.nr)).sort(kachelSort); };
 const lapImDienst = l => !l.dienst || l.dienst === S.schicht;     // eigener Lapper = Kachel im Panel
-const smAktuell = () => !!S.sm && S.sm.v === 2 && S.sm.datum === S.datum && S.sm.schicht === S.schicht;
-function abwesend() { return new Set(smAktuell() ? ABW.flatMap(k => S.sm.abw[k] || []) : []); }
+const lapNr = l => slotNr('lap:' + l.nr, formatNr(l.nr));
+const fnWagen = () => S.funktionen.filter(fk => fk.wagen).map(fk => formatNr(fk.wagen));   // z. B. 21 = DGL-Wagen
+/** Kacheln, die weder F1–Fn, Lapper noch Funktions-Wagen sind = Zusatzwagen (Überstärke) */
+const extraWagen = () => { const belegt = new Set([...emListe().map(e => e.nr), ...S.lapperListe.filter(lapImDienst).map(lapNr), ...fnWagen()]);
+  return S.fz.filter(f => !belegt.has(f.nr)).sort(kachelSort); };
+const abwKategorien = () => [...ABW, ...(smAktuell() ? S.sm.abwKat : [])];
+function abwesend() { return new Set(smAktuell() ? Object.values(S.sm.abw).flat() : []); }
 function smStand() {
-  const sm = smAktuell() ? S.sm : { v: 2, datum: S.datum, schicht: S.schicht, fn: {}, em: {}, lap: {}, extra: {}, prak: [], zusatz: [], zusatzJa: false, abw: {} };
+  const sm = smAktuell() ? S.sm : { v: 3, datum: S.datum, schicht: S.schicht, nr: {}, fn: {}, em: {}, lap: {}, extra: {}, prak: {}, zusatz: [], zusatzJa: false, abw: {}, abwKat: [] };
+  S.sm = sm;
   S.funktionen.forEach(fk => { if (!sm.fn[fk.k]) sm.fn[fk.k] = { name: '', zeit: smZeit('fn:' + fk.k, fnStd(fk)) }; });
   emListe().forEach(e => { if (!sm.em[e.n]) sm.em[e.n] = { zeit: smZeit('em:' + e.n, emStd(e.n)) }; });
   extraWagen().forEach(f => { if (!sm.extra[f.id]) sm.extra[f.id] = { bez: '', zeit: dz().slice() }; });
   S.lapperListe.forEach(l => { if (!sm.lap[l.nr]) sm.lap[l.nr] = { n1: '', n2: '', zeit: l.von && l.bis ? [l.von, l.bis] : dz().slice() }; });
-  ABW.forEach(k => { if (!Array.isArray(sm.abw[k])) sm.abw[k] = []; });
-  S.sm = sm; return sm;
+  abwKategorien().forEach(k => { if (!Array.isArray(sm.abw[k])) sm.abw[k] = []; });
+  return sm;
 }
-/** Zeilen der Meldung: Bezeichnung + Personen mit Zeiten, Abwesende am Ende */
+/** Zeilen der Meldung: Bezeichnung, Rufname, Personen mit Zeiten (Praktikant beim Wagen), Abwesende am Ende */
 function smZeilen() {
   const sm = smStand(), z = [], tz = t => `${t[0] || '?'}-${t[1] || '?'}`;
-  const zeile = (label, namen, zeit, mehr) => { namen = namen.map(n => String(n || '').trim()).filter(Boolean);
-    if (namen.length) z.push({ label, roh: namen, p: namen.map(n => ({ n: smName(n), z: tz(zeit) })), ...mehr }); };
-  S.funktionen.forEach(fk => zeile(smLabel(fk.bez), [sm.fn[fk.k].name], sm.fn[fk.k].zeit, { f: !!fk.fuehrung }));
-  emListe().forEach(e => zeile(smLabel(emLabel(e.n)), e.f ? e.f.bes : [], sm.em[e.n].zeit));
-  S.lapperListe.forEach(l => { const v = sm.lap[l.nr], f = S.fz.find(x => x.nr === formatNr(l.nr));
-    zeile(smLabel(l.bez || 'Lap', l.dienst), lapImDienst(l) ? (f ? f.bes : []) : [v.n1, v.n2], v.zeit); });
-  const pr = sm.prak.filter(p => p.name.trim());
-  if (pr.length) z.push({ label: smLabel(S.prakBez || 'Prak'), prak: true, roh: pr.map(p => p.name.trim()),
-    p: pr.map(p => ({ n: smName(p.name.trim()), z: tz(p.zeit), nz: p.wagen })) });
-  extraWagen().forEach(f => zeile(smLabel(sm.extra[f.id].bez.trim() || f.nr), f.bes, sm.extra[f.id].zeit, { zusatz: true }));
+  const zeile = (label, namen, zeit, mehr = {}) => { namen = namen.map(n => String(n || '').trim()).filter(Boolean);
+    const pr = String(mehr.nr && sm.prak[mehr.nr] || '').trim();
+    if (!namen.length && !pr) return;
+    z.push({ label, roh: namen, p: [...namen.map(n => ({ n: smName(n), z: tz(zeit) })), ...(pr ? [{ n: smName(pr), z: tz(zeit), nz: 'Prak' }] : [])], ...mehr }); };
+  S.funktionen.forEach(fk => zeile(smLabel(fk.bez), [sm.fn[fk.k].name], sm.fn[fk.k].zeit, { f: !!fk.fuehrung, nr: fk.wagen ? formatNr(fk.wagen) : '' }));
+  emListe().forEach(e => zeile(smLabel(emLabel(e.n)), e.f ? e.f.bes : [], sm.em[e.n].zeit, { nr: e.nr }));
+  S.lapperListe.forEach(l => { const v = sm.lap[l.nr], nr = lapNr(l), f = S.fz.find(x => x.nr === nr);
+    zeile(smLabel(l.bez || 'Lap', l.dienst), lapImDienst(l) ? (f ? f.bes : []) : [v.n1, v.n2], v.zeit, { nr: lapImDienst(l) ? nr : '' }); });
+  extraWagen().forEach(f => zeile(smLabel(sm.extra[f.id].bez.trim() || f.nr), f.bes, sm.extra[f.id].zeit, { zusatz: true, nr: f.nr }));
   if (sm.zusatzJa) sm.zusatz.forEach(w => { if (w.bez.trim()) zeile(smLabel(w.bez.trim()), [w.n1, w.n2], w.zeit, { zusatz: true }); });
   z.sort((a, b) => a.label.localeCompare(b.label, 'de'));
-  ABW.forEach(k => { const n = sm.abw[k]; if (n.length) z.push({ label: k, abw: true, roh: n, p: n.map(x => ({ n: smName(x) })) }); });
+  abwKategorien().forEach(k => { const n = sm.abw[k] || []; if (n.length) z.push({ label: k, abw: true, roh: n, p: n.map(x => ({ n: smName(x) })) }); });
   return z;
 }
 /** Stärke = Führung : übrige Beamte. Nicht gezählt: Praktikanten, Anwärter (KA), Abwesende.
-    Darunter: + je Zusatzwagen (Überstärke), − je doppelt besetzter Funktion (z. B. SI und UD). */
+    Darunter: + je Zusatzwagen (Überstärke), − je doppelt besetzter Funktion. */
 function staerke(z) {
   const weg = new Set(z.filter(r => r.abw).flatMap(r => r.roh)), zaehlt = n => !weg.has(n) && !istKA(n);
-  const dienst = z.filter(r => !r.abw && !r.prak);
+  const dienst = z.filter(r => !r.abw);
   const F = new Set(dienst.filter(r => r.f).flatMap(r => r.roh).filter(zaehlt));
   const B = new Set(dienst.filter(r => !r.f).flatMap(r => r.roh).filter(n => zaehlt(n) && !F.has(n)));
   const anz = {}; dienst.forEach(r => new Set(r.roh).forEach(n => anz[n] = (anz[n] || 0) + 1));
@@ -786,59 +799,69 @@ function wagenBesetzen(nr, box) {
   f.bes = werte.filter(Boolean).concat(f.bes.slice(2));
   save(); R();
 }
+let smBaut = false;
 function staerkeZeigen() {
+  if (smBaut) return;
   const sm = smStand(); save();
-  const ez = (pfad, t) => `<input type="time" data-sm="${pfad}.0" value="${esc(t[0])}"><input type="time" data-sm="${pfad}.1" value="${esc(t[1])}">`;
+  const ez = (pfad, t) => `<input type="time" tabindex="-1" data-sm="${pfad}.0" value="${esc(t[0])}"><input type="time" tabindex="-1" data-sm="${pfad}.1" value="${esc(t[1])}">`;
   const nm = (attr, wert, ph) => `<input class="nm qs" list="pliste" placeholder="${ph || 'Name'}" ${attr} value="${esc(wert || '')}" autocomplete="off">`;
+  const prak = nr => nr ? `<input class="nm prak" tabindex="-1" placeholder="+ Prak" data-prak="${esc(nr)}" value="${esc(sm.prak[nr] || '')}" title="Praktikant/in auf diesem Wagen (zählt nicht zur Stärke)">` : '<span></span>';
+  const rn = (key, nr) => `<input class="rn" tabindex="-1" list="rnliste" data-rn="${esc(key)}" value="${esc(nr)}" title="Rufname ändern (z. B. anderer Wagen bei Defekt)">`;
   const wagenNamen = (nr, f) => nm(`data-wagen="${esc(nr)}"`, f && f.bes[0], 'Name 1') + nm(`data-wagen="${esc(nr)}"`, f && f.bes[1], 'Name 2');
-  const emWahl = emListe().map(e => emLabel(e.n));
+  const rufe = [...new Set([...S.emSchnell.map(formatNr), ...S.fz.map(f => f.nr)].filter(Boolean))];
   const st = staerke(smZeilen());
   const html = `<div class="sm"><h3>Stärkemeldung ${datumDE()} · ${S.schicht}dienst</h3>
-    <div class="k">Name anfangen und Enter: der oberste passende Name wird genommen. Leer lassen = keiner.</div>
+    <div class="k">Name anfangen, dann Enter oder Tab: der oberste passende Name wird genommen und es geht zum nächsten Namen. Leer lassen = keiner.</div>
+    <datalist id="rnliste">${rufe.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
     <div class="spalten"><section><h4>Funktionen</h4>
-    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.k)}<small>${esc(smLabel(fk.bez))}${fk.fuehrung ? ' · Führung' : ''}</small></div>
+    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.bez)}<small>${fk.wagen ? esc(formatNr(fk.wagen)) : ''}${fk.fuehrung ? (fk.wagen ? ' · ' : '') + 'Führung' : ''}</small></div>
       ${nm(`data-sm="fn.${esc(fk.k)}.name"`, sm.fn[fk.k].name, 'keiner')}${ez('fn.' + fk.k + '.zeit', sm.fn[fk.k].zeit)}</div>`).join('')}
-    <h4>Lapper</h4>
-    ${S.lapperListe.map(l => { const v = sm.lap[l.nr], nr = formatNr(l.nr), f = S.fz.find(x => x.nr === nr);
-      return `<div class="z vier"><div class="lb">${esc(nr)}<small>${esc(smLabel(l.bez || 'Lap', l.dienst))}</small></div>
-        ${lapImDienst(l) ? wagenNamen(nr, f) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, 'Name 1') + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, 'Name 2')}
-        ${ez('lap.' + l.nr + '.zeit', v.zeit)}</div>`; }).join('') || '<div class="k">Keine Lapper unter ⚙ eingetragen.</div>'}
-    </section><section><h4>Einsatzmittel</h4>
-    ${emListe().map(e => `<div class="z vier"><div class="lb">${esc(emLabel(e.n))}<small>${esc(e.nr)}</small></div>
-      ${wagenNamen(e.nr, e.f)}${ez('em.' + e.n + '.zeit', sm.em[e.n].zeit)}</div>`).join('') || '<div class="k">Keine Einsatzmittel.</div>'}
-    <h4>Zusatzwagen (Überstärke)</h4>
-    ${extraWagen().map(f => `<div class="z vier"><input placeholder="Bezeichnung (${esc(f.nr)})" data-sm="extra.${f.id}.bez" value="${esc(sm.extra[f.id].bez)}">
-      ${wagenNamen(f.nr, f)}${ez('extra.' + f.id + '.zeit', sm.extra[f.id].zeit)}</div>`).join('')}
-    <div class="jn"><button data-x="zj0" class="${sm.zusatzJa ? '' : 'an'}">Nein</button><button data-x="zj1" class="${sm.zusatzJa ? 'an' : ''}">Ja</button></div>
-    ${sm.zusatzJa ? sm.zusatz.map((w, i) => `<div class="z vier" style="margin-top:6px"><input placeholder="Bezeichnung, z. B. F4" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
-      ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '<button class="klein" data-x="zusatzneu" style="margin-top:4px">+ weiterer Zusatzwagen</button>' : ''}
-    </section><section><h4>Praktikanten</h4>
-    ${sm.prak.map((p, i) => { const belegt = sm.prak.filter((q, j) => j !== i).map(q => q.wagen);
-      return `<div class="z vier"><div class="lb">Praktikant/in<small><button class="klein" data-x="prakweg" data-i="${i}">entfernen</button></small></div>
-      <input class="nm" placeholder="Nachname, Vorname" data-sm="prak.${i}.name" value="${esc(p.name)}">
-      <select data-sm="prak.${i}.wagen"><option value="">Wagen</option>${emWahl.filter(w => w === p.wagen || !belegt.includes(w)).map(w => `<option ${w === p.wagen ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>${ez('prak.' + i + '.zeit', p.zeit)}</div>`; }).join('')}
-    <button class="klein" data-x="prakneu">+ Praktikant/in</button>
     <h4>Abwesend – zählt nicht zur Stärke</h4>
-    ${ABW.map(k => `<div class="z zwei2"><div class="lb">${k}</div><div class="chips">${sm.abw[k].map((n, i) =>
-      `<span class="chip">${PERS}${esc(anzeigeName(n))}<button data-x="abwweg" data-k="${k}" data-i="${i}" title="entfernen">✕</button></span>`).join('')}
-      <input class="nm qs" list="pliste" data-abw="${k}" placeholder="Name, Enter" style="width:170px" autocomplete="off"></div></div>`).join('')}
+    ${abwKategorien().map(k => `<div class="z zwei2"><div class="lb">${esc(k)}</div><div class="chips">${(sm.abw[k] || []).map((n, i) =>
+      `<span class="chip">${PERS}${esc(anzeigeName(n))}<button data-x="abwweg" data-k="${esc(k)}" data-i="${i}" title="entfernen">✕</button></span>`).join('')}
+      <input class="nm qs" list="pliste" data-abw="${esc(k)}" placeholder="Name, Enter" style="width:170px" autocomplete="off"></div></div>`).join('')}
+    <div class="z zwei2"><div class="lb"></div><input class="nm" tabindex="-1" data-abwkat placeholder="+ weitere Spalte (z. B. Dienstsport), Enter" style="max-width:300px"></div>
+    </section><section><h4>Einsatzmittel</h4>
+    ${emListe().map(e => `<div class="z wagen"><div class="lb">${esc(emLabel(e.n))}${rn(e.key, e.nr)}</div>
+      ${wagenNamen(e.nr, e.f)}${prak(e.nr)}${ez('em.' + e.n + '.zeit', sm.em[e.n].zeit)}</div>`).join('') || '<div class="k">Keine Einsatzmittel.</div>'}
+    <h4>Lapper</h4>
+    ${S.lapperListe.map(l => { const v = sm.lap[l.nr], nr = lapNr(l), f = S.fz.find(x => x.nr === nr);
+      return `<div class="z wagen"><div class="lb">${esc(l.bez || 'Lap')}${lapImDienst(l) ? rn('lap:' + l.nr, nr) : `<small>${esc(formatNr(l.nr))} · ${esc(l.dienst || '')}</small>`}</div>
+        ${lapImDienst(l) ? wagenNamen(nr, f) + prak(nr) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, 'Name 1') + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, 'Name 2') + '<span></span>'}
+        ${ez('lap.' + l.nr + '.zeit', v.zeit)}</div>`; }).join('') || '<div class="k">Keine Lapper unter ⚙ eingetragen.</div>'}
+    <h4>Zusatzwagen (Überstärke)</h4>
+    ${extraWagen().map(f => `<div class="z wagen"><input tabindex="-1" placeholder="Bez. (${esc(f.nr)})" data-sm="extra.${f.id}.bez" value="${esc(sm.extra[f.id].bez)}">
+      ${wagenNamen(f.nr, f)}${prak(f.nr)}${ez('extra.' + f.id + '.zeit', sm.extra[f.id].zeit)}</div>`).join('')}
+    <div class="jn"><button tabindex="-1" data-x="zj0" class="${sm.zusatzJa ? '' : 'an'}">Nein</button><button tabindex="-1" data-x="zj1" class="${sm.zusatzJa ? 'an' : ''}">Ja</button></div>
+    ${sm.zusatzJa ? sm.zusatz.map((w, i) => `<div class="z wagen" style="margin-top:6px"><input tabindex="-1" placeholder="z. B. F4" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
+      ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}<span></span>${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '<button class="klein" tabindex="-1" data-x="zusatzneu" style="margin-top:4px">+ weiterer Zusatzwagen</button>' : ''}
     </section></div>
     <div class="fuss"><span class="staerke" id="smSt">Stärke ${st.text}${st.delta ? `<small>${st.delta}</small>` : ''}</span>
-      <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF herunterladen</button><button class="g" data-x="mail" title="Erstellt die PDF und eine Outlook-Mail an die Leitstelle mit der PDF im Anhang">📧 Outlook öffnen (mit PDF)</button></div></div>`;
+      <button data-x="zu">Schließen</button><button class="p" data-x="pdf">PDF herunterladen</button>
+      ${teilenMoeglich() ? '<button data-x="teilen" title="PDF über Windows teilen – Outlook auswählen, die PDF hängt dann direkt an einer neuen Mail">📎 Teilen → Outlook</button>' : ''}
+      <button class="g" data-x="mail" title="Erstellt die PDF und eine Outlook-Mail an die Leitstelle mit der PDF im Anhang">📧 Outlook öffnen (mit PDF)</button></div></div>`;
   const vorhanden = document.querySelector('.ovl .sm');
   const o = vorhanden ? vorhanden.closest('.ovl') : popup('', 'dunkel smbox'), box = o.querySelector('.box');
-  const scroll = box.scrollTop; box.innerHTML = html; box.scrollTop = scroll;
+  const scroll = box.scrollTop; smBaut = true;
+  try { box.innerHTML = html; } finally { smBaut = false; }
+  box.scrollTop = scroll;
   if (vorhanden) return o;
   o.addEventListener('input', smEingabe); o.addEventListener('change', smEingabe);
   o.addEventListener('keydown', e => {
-    const el = e.target; if (e.key !== 'Enter' || !el.classList || !el.classList.contains('qs')) return;
-    e.preventDefault();
+    const el = e.target; if (!el.classList) return;
+    if (e.key === 'Enter' && el.dataset.abwkat !== undefined) {   // eigene Spalte bei Abwesend
+      e.preventDefault(); const k = el.value.trim(); if (!k) return; const s = smStand();
+      if (!abwKategorien().includes(k)) { s.abwKat.push(k); s.abw[k] = []; } save(); staerkeZeigen();
+      const neu = o.querySelector(`[data-abw="${CSS.escape(k)}"]`); if (neu) neu.focus(); return; }
+    if ((e.key !== 'Enter' && e.key !== 'Tab') || !el.classList.contains('qs')) return;
     const t = el.value.trim(), name = ersterTreffer(t) || t, alle = [...o.querySelectorAll('input.qs')], idx = alle.indexOf(el);
-    if (el.dataset.abw) { if (!t) return; const k = el.dataset.abw, l = smStand().abw[k];
+    if (el.dataset.abw) { if (e.key === 'Tab' && !t) return; e.preventDefault(); if (!t) return;
+      const k = el.dataset.abw, l = smStand().abw[k];
       if (!l.includes(name)) l.push(name); log(`${name}: ${k}`); save(); staerkeZeigen(); R();
-      const neu = o.querySelector(`[data-abw="${k}"]`); if (neu) neu.focus(); return; }
-    if (t) { el.value = name; el.dispatchEvent(new Event('change', { bubbles: true })); }
-    const nx = [...o.querySelectorAll('input.qs')][idx + 1]; if (nx) nx.focus();
+      const neu = o.querySelector(`[data-abw="${CSS.escape(k)}"]`); if (neu) neu.focus(); return; }
+    e.preventDefault();
+    if (t && el.value !== name) { el.value = name; el.dispatchEvent(new Event('change', { bubbles: true })); }
+    const nx = [...o.querySelectorAll('input.qs')][idx + (e.shiftKey ? -1 : 1)]; if (nx) { nx.focus(); nx.select(); }
   });
   o.addEventListener('click', e => {
     const x = e.target.dataset && e.target.dataset.x; if (!x) return;
@@ -846,8 +869,7 @@ function staerkeZeigen() {
     if (x === 'zu') return o.remove();
     if (x === 'pdf') return smPdfLaden();
     if (x === 'mail') return smMail();
-    if (x === 'prakneu') s.prak.push({ name: '', wagen: '', zeit: smZeit('prak') });
-    if (x === 'prakweg') s.prak.splice(+e.target.dataset.i, 1);
+    if (x === 'teilen') return smTeilen();
     if (x === 'abwweg') { s.abw[e.target.dataset.k].splice(+e.target.dataset.i, 1); R(); }
     if (x === 'zj0') s.zusatzJa = false;
     if (x === 'zj1') { s.zusatzJa = true; if (!s.zusatz.length) s.zusatz.push({ bez: '', n1: '', n2: '', zeit: dz().slice() }); }
@@ -859,16 +881,17 @@ function staerkeZeigen() {
 function smEingabe(e) {
   const el = e.target;
   if (el.dataset.wagen !== undefined) { if (e.type === 'change') { wagenBesetzen(el.dataset.wagen, el.closest('.box')); smStaerkeText(); } return; }
+  if (el.dataset.prak !== undefined) { smStand().prak[el.dataset.prak] = el.value; save(); return; }
+  if (el.dataset.rn !== undefined) { if (e.type !== 'change') return;
+    const s = smStand(), nr = formatNr(el.value); if (!nr) return;
+    s.nr[el.dataset.rn] = nr; log(`Stärkemeldung: ${el.dataset.rn.replace('em:', 'F').replace('lap:', 'Lapper ')} = ${nr}`); save(); R(); return staerkeZeigen(); }
   const pfad = el.dataset.sm; if (!pfad) return;
   const teile = pfad.split('.'), last = teile.pop(); let o = smStand();
   teile.forEach(t => o = o[t]);
   o[last] = el.type === 'checkbox' ? el.checked : el.value;
   const m = pfad.match(/^(fn|em)\.([^.]+)\.zeit\.[01]$/);            // Zeiten fürs nächste Mal merken
   if (m) S.smZeiten[S.schicht + '|' + m[1] + ':' + m[2]] = o.slice();
-  if (/^prak\.\d+\.zeit\.[01]$/.test(pfad)) S.smZeiten[S.schicht + '|prak'] = o.slice();
-  save();
-  if (e.type === 'change' && /^prak\.\d+\.wagen$/.test(pfad)) return staerkeZeigen();   // Wagen nur einmal wählbar
-  smStaerkeText();
+  save(); smStaerkeText();
 }
 
 /* Eigene kleine PDF (A4, Schrift Times) – braucht kein Drucken und keine Zusatzprogramme */
@@ -902,10 +925,11 @@ function smPdf(z) {
   let y = 124;
   z.forEach(r => {
     const lab = umbruch(r.label, c1 - 8, 13), eh = r.abw ? 16 : 29;
-    const h = Math.max(r.p.length * eh + 4, lab.length * 15 + 8);
+    const h = Math.max(r.p.length * eh + 4, lab.length * 15 + (r.nr ? 22 : 8));
     if (y + h > H - 40) { seite(); y = 50; }
     lin(x0, y, xr, y, 1.2); lin(x0, y + h, xr, y + h, 1.2); lin(x0, y, x0, y + h, 1.2); lin(xm, y, xm, y + h, 1.2); lin(xr, y, xr, y + h, 1.2);
     lab.forEach((t, i) => txt(x0 + (c1 - breite(t, 'R', 13)) / 2, y + 16 + i * 15, t, 'R', 13));
+    if (r.nr) txt(x0 + (c1 - breite('(' + r.nr + ')', 'R', 10)) / 2, y + 16 + lab.length * 15, '(' + r.nr + ')', 'R', 10, '0.25 0.25 0.25');   // Rufname unter der Bezeichnung
     let ey = y + 2;
     r.p.forEach((p, i) => {
       if (i) lin(xm + 4, ey, xr - 4, ey, 0.8, true);
@@ -956,6 +980,17 @@ function smPdfLaden() {
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const utf8b64 = t => b64(new TextEncoder().encode(t));
 const zeilen76 = t => t.match(/.{1,76}/g).join('\r\n');
+/** Teilen über Windows/Browser: Outlook auswählen, die PDF hängt direkt an einer neuen Mail */
+function teilenMoeglich() {
+  try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; }
+}
+async function smTeilen() {
+  const z = smZeilen(); if (!z.length) return hinweis('Noch keine Angaben für die Stärkemeldung.');
+  const datei = new File([smPdf(z)], smDateiname() + '.pdf', { type: 'application/pdf' });
+  if (S.leitstelleMail) kopieren(S.leitstelleMail);   // Empfänger liegt in der Zwischenablage (Strg + V in „An“)
+  try { await navigator.share({ files: [datei], title: `Stärkemeldung ${datumDE()}${S.betreffZusatz ? ' ' + S.betreffZusatz : ''}` }); }
+  catch (e) { if (e.name !== 'AbortError') hinweis('Teilen hat nicht geklappt – bitte „Outlook öffnen (mit PDF)“ nehmen.'); }
+}
 /** Mail als .eml-Datei: Outlook öffnet sie als fertigen Entwurf mit der PDF im Anhang */
 function smMail() {
   if (!S.leitstelleMail) return hinweis('Keine Mail-Adresse der Leitstelle eingetragen (⚙ Einstellungen oder Daten-Datei laden).');
@@ -1040,7 +1075,7 @@ function hinweis(t) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><di
 function frage(t, ok) { const d = dialog(`<p style="margin-top:0">${esc(t)}</p><div class="row" style="justify-content:flex-end"><button>Abbrechen</button><button class="p">Ja</button></div>`);
   const [nein, ja] = d.querySelectorAll('button'); nein.onclick = () => d.remove(); ja.onclick = () => { d.remove(); ok(); }; }
 const lapperText = () => S.lapperListe.map(l => [l.nr, l.bez, l.von && l.bis ? `${l.von}-${l.bis}` : '', l.dienst || '', l.objekt ? 'Objekt' : ''].filter(Boolean).join(', ')).join('\n');
-const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führung' : '', f.vor ? '-' + f.vor : '', f.nach ? '+' + f.nach : ''].filter(Boolean).join(', ')).join('\n');
+const funktText = () => S.funktionen.map(f => [f.k, f.bez, f.fuehrung ? 'Führung' : '', f.vor ? '-' + f.vor : '', f.nach ? '+' + f.nach : '', f.wagen ? 'Wagen ' + f.wagen : ''].filter(Boolean).join(', ')).join('\n');
 const versatzText = () => Object.entries(S.emVersatz || {}).map(([n, v]) => `${n}: ${v > 0 ? '+' : ''}${v}`).join(', ');
 function einstellungen() {
   const zeit = (id, v) => `<input type="time" id="${id}" value="${esc(v || '')}">`;
@@ -1061,7 +1096,7 @@ function einstellungen() {
     <div class="feld"><label>Checkliste – ein Punkt pro Zeile (wird bei „Neuer Tag“ zurückgesetzt)</label><textarea id="eCk" style="min-height:80px">${esc(S.checkliste.join('\n'))}</textarea></div>
     <h3 style="margin-top:16px">Stärkemeldung</h3>
     <div class="feld"><label>Dienststelle in der Überschrift</label><input id="eDs" value="${esc(S.dienststelle)}"></div>
-    <div class="feld"><label>Funktionen – eine Zeile je Funktion: „Kürzel, Bezeichnung, Führung, -15, +15“ („Führung“ zählt als Führungskraft; -15 = 15 Min früher anfangen, +15 = 15 Min länger)</label><textarea id="eFk" style="min-height:110px">${esc(funktText())}</textarea></div>
+    <div class="feld"><label>Funktionen – eine Zeile je Funktion: „Kürzel, Bezeichnung, Führung, -15, +15, Wagen 21“ („Führung“ zählt als Führungskraft; -15 = 15 Min früher, +15 = 15 Min länger; Wagen = eigenes Fahrzeug, zählt nicht als Zusatzwagen)</label><textarea id="eFk" style="min-height:110px">${esc(funktText())}</textarea></div>
     <div class="zwei"><div class="feld"><label>Einsatzmittel ({n} = 1, 2, 3 …)</label><input id="eEm" value="${esc(S.emBez)}"></div>
       <div class="feld"><label>Rufname dazu (z. B. 3{n} → 31)</label><input id="eEn" value="${esc(S.emNr)}"></div></div>
     <div class="zwei"><div class="feld"><label>Anzahl Einsatzmittel</label><input id="eEa" type="number" min="0" max="9" value="${esc(S.emAnzahl)}"></div>
@@ -1089,8 +1124,8 @@ function einstellungen() {
         .map(x => [personName(x), normTel(personTelRoh(x)), personVorname(x)].filter(Boolean).join(', '));
       S.dienststelle = v('eDs');
       S.funktionen = v('eFk').split('\n').map(z => z.split(',').map(x => x.trim())).filter(z => z[0])
-        .map(z => { const vor = z.find(x => /^-\d+$/.test(x)), nach = z.find(x => /^\+\d+$/.test(x));
-          return { k: z[0], bez: z[1] && !/^führung$/i.test(z[1]) && !/^[+-]\d+$/.test(z[1]) ? z[1] : z[0], fuehrung: z.some(x => /^führung$/i.test(x)), vor: vor ? -vor : 0, nach: nach ? +nach : 0 }; });
+        .map(z => { const vor = z.find(x => /^-\d+$/.test(x)), nach = z.find(x => /^\+\d+$/.test(x)), wg = z.find(x => /^wagen\s+\d+$/i.test(x));
+          return { k: z[0], bez: z[1] && !/^führung$/i.test(z[1]) && !/^[+-]\d+$/.test(z[1]) && !/^wagen/i.test(z[1]) ? z[1] : z[0], fuehrung: z.some(x => /^führung$/i.test(x)), vor: vor ? -vor : 0, nach: nach ? +nach : 0, wagen: wg ? wg.replace(/\D/g, '') : '' }; });
       S.checkliste = d.querySelector('#eCk').value.split('\n').map(x => x.trim()).filter(Boolean);
       S.emBez = v('eEm') || 'F{n}'; S.emNr = v('eEn'); S.emAnzahl = +v('eEa') || 0;
       S.emVersatz = Object.fromEntries(v('eEv').split(/[,;]/).map(x => x.split(':').map(y => y.trim())).filter(x => x[0] && x[1] && !isNaN(+x[1])).map(([n, m]) => [n, +m])); S.prakBez = v('ePr') || 'Prak'; S.leitstelleMail = v('eMl'); S.betreffZusatz = v('eBz'); S.signatur = d.querySelector('#eSig').value.trim();
@@ -1128,7 +1163,8 @@ document.addEventListener('click', e => {
       S.synAus = aus ? S.synAus.filter(x => x !== f.id) : [...S.synAus, f.id];
       log(f.nr + (aus ? ' wieder am Objekt einplanen' : ' am Objekt verhindert'));
       break; }
-    case 'fair': return neuFair();
+    case 'lapverf': S.lapAus = !S.lapAus; log('Lapper am Objekt ' + (S.lapAus ? 'aus' : 'wieder an') + ' – bitte „Plan erstellen“'); break;
+    case 'verfneu': return fzNeu(b.dataset.nr);
     case 'schnell': return fzNeu(b.dataset.nr);
     case 'check': { const t = checkPunkt(S.checkliste[+b.dataset.i]).t, k = ckKey(t); S.check[k] = S.check[k] ? '' : hm(new Date());
       log(t + (S.check[k] ? ' ✓' : ' – zurückgenommen')); break; }
@@ -1162,6 +1198,7 @@ document.addEventListener('change', e => {
     if (neu && !p.lap) { const j = S.plan.findIndex((q, k) => k !== i && !q.lap && q.fz === neu && minOf(q.bis) > nowMin());
       if (j >= 0) { S.plan[j].fz = vorher; log(`Objekt: ${byId(neu)?.nr || ''} und ${byId(vorher)?.nr || 'offen'} getauscht`); } }
     p.fz = neu;
+    if (p.lap && neu && byId(neu) && !istObjLapper(byId(neu))) { delete p.lap; delete p.label; }   // kein Lapper mehr
   }
   else if ((el.dataset.a === 'pvon' || el.dataset.a === 'pbis') && el.value) {
     const i = +el.dataset.i, p = S.plan[i], k = el.dataset.a === 'pvon' ? 'von' : 'bis', alt = p[k];
