@@ -237,6 +237,12 @@ details.weitere .tiles{margin-top:10px}
 .toast button{background:rgba(0,0,0,.12);color:#1a1300;border:0;border-radius:99px;padding:4px 10px;font-weight:700}
 
 /* Dialoge */
+.ladeovl{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:90;cursor:progress}
+.ladebox{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:20px 26px;display:grid;justify-items:center;gap:12px;min-width:260px;font-weight:600}
+.ladebox .spin{width:38px;height:38px;border-radius:50%;border:4px solid rgba(127,160,255,.25);border-top-color:var(--b);animation:dreh .8s linear infinite}
+.ladebox .balken{width:100%;height:6px;border-radius:3px;background:rgba(127,160,255,.18);overflow:hidden}
+.ladebox .balken i{display:block;height:100%;width:2%;background:var(--b);transition:width .2s}
+@keyframes dreh{to{transform:rotate(360deg)}}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:80;padding:16px}
 .dlg>div{background:var(--c);border:1px solid var(--l);border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
 .dlg h3{margin:0 0 10px;color:var(--b)}
@@ -272,7 +278,7 @@ details.weitere .tiles{margin-top:10px}
   <input type="date" id="datum" title="Datum">
   <select id="schicht" title="Dienst"></select>
   <span class="uhr" id="uhr">--:--</span>
-  <button class="ib noprint" onclick="neuerTag()">Neuer Tag</button>
+  <button class="ib noprint" onclick="neuerTag()">Zurücksetzen</button>
   <button class="ib noprint" onclick="location.reload()" title="Panel sperren" aria-label="Sperren">🔒</button>
   <button class="ib noprint" onclick="einstellungen()" title="Einstellungen" aria-label="Einstellungen">⚙</button>
 </header>
@@ -308,7 +314,7 @@ details.weitere .tiles{margin-top:10px}
     <div class="card knopfkarte noprint">
       <div class="zeile">
         <button data-a="cebius" id="cebKnopf">Infolisten Cebius</button>
-        <button data-a="staerke" id="smKnopf">Stärkemeldung Leitstelle</button>
+        <button data-a="staerke" id="smKnopf">Stärkemeldung</button>
       </div>
       <span class="k" id="cebInfo"></span>
     </div>
@@ -340,7 +346,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '12.12.2026 · 12:15';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '12.12.2026 · 12:35';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -545,9 +551,8 @@ function R(planBleibt) {
       </div></div>`;
   };
   const haupt = sorted.filter(f => !nieAmObjekt(f)), neben = sorted.filter(f => nieAmObjekt(f)), nebenFehlt = fehlend.filter(istNie);
-  $('#em').innerHTML = (haupt.map(kachel).join('') || `<div class="leer">Nummer eingeben${pfx() ? `, z. B. 31 → ${esc(pfx())}/31` : ''}.</div>`) +
-    (neben.length || nebenFehlt.length ? `<details class="weitere" ${weitereOffen ? 'open' : ''}><summary>Weitere Einsatzmittel</summary>
-      ${nebenFehlt.length && !neben.length ? '<div class="k" style="margin-top:8px">Über die Leiste oben hinzufügen.</div>' : ''}
+  $('#em').innerHTML = haupt.map(kachel).join('') +
+    (neben.length ? `<details class="weitere" ${weitereOffen ? 'open' : ''}><summary>Weitere Einsatzmittel</summary>
       <div class="tiles">${neben.map(kachel).join('')}</div></details>` : '');
 
   /* Objektschutz */
@@ -573,7 +578,7 @@ function R(planBleibt) {
         <td><input type="time" data-a="pbis" data-i="${i}" value="${esc(p.bis)}"></td>
         <td><select data-a="slot" data-i="${i}">${opts(p)}</select></td>
         <td class="noprint" style="width:1%"><button class="klein" data-a="pdel" data-i="${i}" title="Zeile löschen">✕</button></td></tr>`).join('')}</tbody></table>`
-    : '<div class="leer">Öffnungszeit prüfen und „Plan erstellen“ drücken – danach Zeiten und EM frei anpassen.</div>';
+    : '';
   $('#planfuss').innerHTML = `<button class="klein" data-a="zeile">+ Zeile</button>
     <button class="klein" data-a="frueh" title="Objekt schließt heute früher">${S.synEnde ? 'Ende ändern' : 'Früher zu'}</button>
     <span class="rechts">${!S.plan.length ? '' : planNeu() ? '<button class="neu" data-a="zeigen">Neuer Plan – anzeigen</button>' : '<button data-a="zeigen">Plan anzeigen</button>'}</span>`;
@@ -588,7 +593,7 @@ function R(planBleibt) {
   $('#checkInfo').textContent = cps.length ? `${erledigt} von ${cps.length}` : '';
   $('#checkl').innerHTML = cps.map(c => { const ok = S.check[ckKey(c.t)], rot = !ok && c.ueber, i = c.i;
     return `<div class="cz"><button class="${ok ? 'ok' : rot ? 'spaet' : ''}" data-a="check" data-i="${i}"><span class="hk">${ok ? '✓' : rot ? '!' : ''}</span><span class="ct">${esc(c.t)}${c.zusatz ? ` <small style="opacity:.75">(${esc(c.zusatz)})</small>` : ''}</span></button><button class="cweg" data-a="checkweg" data-i="${i}" title="Punkt entfernen">✕</button></div>`; }).join('')
-    + '<input data-a="checkneu" placeholder="+ eigener Punkt (optional „@06:00“, „@Ende-60“, „#Mi“, „#Früh“), Enter" autocomplete="off">';
+    + '<input data-a="checkneu" placeholder="+ eigener Punkt, Enter" autocomplete="off">';
 
 
   erinnerung();
@@ -719,7 +724,7 @@ function dienstwechsel() {
     if (x === 'alle') { alt.forEach(uebernahme); save(); R(); planErstellen(); } else { save(); R(); } });
 }
 function neuerTag() {
-  frage('Neuen Tag beginnen? Einsatzmittel, Plan, Anmerkungen und Verlauf werden geleert. Einstellungen bleiben.', () => {
+  frage('Alles zurücksetzen? Einsatzmittel, Plan, Anmerkungen und Verlauf werden geleert. Einstellungen bleiben.', () => {
     const e = {}; EIN.forEach(k => e[k] = S[k]); const z = S.smZeiten;
     S = { ...einLeer(), ...tagLeer(), ...e, smZeiten: z }; S.schicht = dienstNachUhr(); [S.von, S.bis] = S.oeffnung;
     kopf(); save(); R();
@@ -952,24 +957,24 @@ function staerkeZeigen() {
   if (smBaut) return;
   const sm = smStand(); save();
   const ez = (pfad, t) => `<input type="time" tabindex="-1" data-sm="${pfad}.0" value="${esc(t[0])}"><input type="time" tabindex="-1" data-sm="${pfad}.1" value="${esc(t[1])}">`;
-  const nm = (attr, wert, ph) => `<input class="nm qs" list="pliste" placeholder="${ph || 'Name'}" ${attr} value="${esc(anzeigeName(wert || ''))}" autocomplete="off">`;
+  const BM = 'Person hinzufügen';
+  const nm = (attr, wert, ph) => `<input class="nm qs" list="pliste" placeholder="${ph || BM}" ${attr} value="${esc(anzeigeName(wert || ''))}" autocomplete="off">`;
   const prak = key => sm.prak[key] || sm.n3auf === key
-    ? `<input class="nm qs n3" list="pliste" placeholder="Besatzungsmitglied hinzufügen" data-n3="${esc(key)}" value="${esc(anzeigeName(sm.prak[key] || ''))}" autocomplete="off" title="Dritte Person – zählt zur Stärke, wenn sie in der Personalliste steht, sonst als Praktikant/in">`
+    ? `<input class="nm qs n3" list="pliste" placeholder="Person hinzufügen" data-n3="${esc(key)}" value="${esc(anzeigeName(sm.prak[key] || ''))}" autocomplete="off" title="Dritte Person – zählt zur Stärke, wenn sie in der Personalliste steht, sonst als Praktikant/in">`
     : `<button class="plus3" tabindex="-1" data-x="n3auf" data-k="${esc(key)}" title="dritte Person hinzufügen">+</button>`;
   const rn = (key, nr) => `<input class="rn" tabindex="-1" list="rnliste" data-rn="${esc(key)}" value="${esc(nr)}" title="Rufname ändern (z. B. anderer Wagen bei Defekt)">`;
-  const BM = 'Besatzungsmitglied hinzufügen';
   const wagenNamen = (nr, f) => nm(`data-wagen="${esc(nr)}"`, f && f.bes[0], BM) + nm(`data-wagen="${esc(nr)}"`, f && f.bes[1], BM);
   const rufe = [...new Set([...S.emSchnell.map(formatNr), ...S.fz.map(f => f.nr)].filter(Boolean))];
   const st = staerke(smZeilen());
   const html = `<div class="sm"><h3>Stärkemeldung ${datumDE()} · ${S.schicht}dienst</h3>
     <datalist id="rnliste">${rufe.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
     <div class="spalten"><section><h4>Funktionen</h4>
-    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.bez)}${fk.fuehrung ? '<small>Führung</small>' : ''}</div>
-      ${nm(`data-sm="fn.${esc(fk.k)}.name"`, sm.fn[fk.k].name, 'keiner')}${ez('fn.' + fk.k + '.zeit', sm.fn[fk.k].zeit)}</div>`).join('')}
-    <h4>Abwesend – zählt nicht zur Stärke</h4>
+    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.bez)}</div>
+      ${nm(`data-sm="fn.${esc(fk.k)}.name"`, sm.fn[fk.k].name, BM)}${ez('fn.' + fk.k + '.zeit', sm.fn[fk.k].zeit)}</div>`).join('')}
+    <h4>Abwesend</h4>
     ${abwKategorien().map(k => `<div class="z zwei2"><div class="lb">${esc(k)}</div><div class="chips">${(sm.abw[k] || []).map((n, i) =>
       `<span class="chip">${PERS}${esc(anzeigeName(n))}<button data-x="abwweg" data-k="${esc(k)}" data-i="${i}" title="entfernen">✕</button></span>`).join('')}
-      <input class="nm qs" list="pliste" data-abw="${esc(k)}" placeholder="Name, Enter" style="width:170px" autocomplete="off"></div></div>`).join('')}
+      <input class="nm qs" list="pliste" data-abw="${esc(k)}" placeholder="Person hinzufügen" style="width:170px" autocomplete="off"></div></div>`).join('')}
     <div class="z zwei2"><div class="lb"></div><input class="nm" tabindex="-1" data-abwkat placeholder="+ weitere Spalte (z. B. Dienstsport), Enter" style="max-width:300px"></div>
     </section><section><h4>Einsatzmittel</h4>
     ${emListe().map(e => `<div class="z wagen"><div class="lb">${esc(emLabel(e.n))}${rn(e.key, e.nr)}</div>
@@ -985,7 +990,7 @@ function staerkeZeigen() {
     ${sm.zwAuf ? `<div class="z zwei2"><div class="lb"></div><div class="row"><input class="rn" style="width:120px" list="rnliste" data-zneu placeholder="11/…" title="Rufname wählen, dann Enter"><span class="k">Rufname wählen, dann Enter</span></div></div>`
       : '<button class="plus3" tabindex="-1" data-x="zwauf" title="Zusatzwagen hinzufügen">+</button>'}
     ${sm.zusatzJa && sm.zusatz.length ? sm.zusatz.map((w, i) => `<div class="z wagen" style="margin-top:6px"><input tabindex="-1" placeholder="SA" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
-      ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}${nm(`data-sm="zusatz.${i}.n3"`, w.n3, 'Name 3')}${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '' : ''}
+      ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, BM)}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, BM)}${nm(`data-sm="zusatz.${i}.n3"`, w.n3, BM)}${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '' : ''}
     </section></div>
     <div class="fuss"><span class="staerke" id="smSt">Stärke ${st.text}${st.delta ? `<small>${st.delta}</small>` : ''}</span>
       <button data-x="zu">Schließen</button><button data-x="einlesen" title="Stärkemeldung oder Plan als PDF einlesen – die Angaben werden übernommen">📄 PDF einlesen</button><input type="file" id="smDatei" accept=".pdf,application/pdf" hidden>
@@ -1127,38 +1132,92 @@ function smPdf(z) {
   return Uint8Array.from(out, c => c.charCodeAt(0));
 }
 /* ---------- PDF einlesen: eigene Stärkemeldung (Daten eingebettet) oder Text einer anderen PDF ---------- */
+const pause = () => new Promise(r => setTimeout(r, 0));   // Browser kurz Luft holen lassen (Ladeanzeige, kein Einfrieren)
 async function inflate(bytes) {
   let out = '';
-  try { const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
-    for (;;) { const { done, value } = await r.read(); if (done) break; out += new TextDecoder('latin1').decode(value); } } catch (e) {}
+  try { const r = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), dec = new TextDecoder('latin1');
+    for (;;) { const { done, value } = await r.read(); if (done) break; out += dec.decode(value, { stream: true }); if (out.length > 8e6) break; } } catch (e) {}
   return out;
 }
+/** Inhalts-Stream Zeichen für Zeichen lesen (linear – auch Bild- oder Datenmüll kann nichts aufhängen).
+    ruf(op, operanden) wird für jeden Operator aufgerufen. */
+function pdfLexer(t, ruf) {
+  const n = t.length, WS = ' \t\r\n\f\0', DELIM = '()<>[]{}/%';
+  let i = 0, st = [], arr = null;
+  const push = v => { if (arr) arr.push(v); else { st.push(v); if (st.length > 400) st = st.slice(-50); } };
+  while (i < n) {
+    const c = t[i];
+    if (WS.includes(c)) { i++; continue; }
+    if (c === '%') { while (i < n && t[i] !== '\n' && t[i] !== '\r') i++; continue; }
+    if (c === '(') {   // Literal-String mit Klammer-Verschachtelung und Escapes
+      let tiefe = 1, s = ''; i++;
+      while (i < n && tiefe) { const d = t[i];
+        if (d === '\\') { s += d + (t[i + 1] || ''); i += 2; continue; }
+        if (d === '(') tiefe++; else if (d === ')' && !--tiefe) { i++; break; }
+        s += d; i++; }
+      push({ s }); continue;
+    }
+    if (c === '<') {
+      if (t[i + 1] === '<') { let tiefe = 0; while (i < n) { if (t[i] === '<' && t[i + 1] === '<') { tiefe++; i += 2; } else if (t[i] === '>' && t[i + 1] === '>') { i += 2; if (!--tiefe) break; } else i++; } continue; }
+      const e = t.indexOf('>', i); const h = t.slice(i + 1, e < 0 ? n : e); i = e < 0 ? n : e + 1;
+      push({ h }); continue;
+    }
+    if (c === '[') { arr = []; i++; continue; }
+    if (c === ']') { const a = arr || []; arr = null; push({ a }); i++; continue; }
+    if (c === '/') { let j = i + 1; while (j < n && !WS.includes(t[j]) && !DELIM.includes(t[j])) j++; push({ name: t.slice(i + 1, j) }); i = j; continue; }
+    if (c === '-' || c === '+' || c === '.' || (c >= '0' && c <= '9')) {
+      let j = i + 1; while (j < n && (t[j] === '.' || (t[j] >= '0' && t[j] <= '9'))) j++;
+      push(+t.slice(i, j) || 0); i = j; continue;
+    }
+    if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c === "'" || c === '"' || c === '*') {
+      let j = i + 1; while (j < n && !WS.includes(t[j]) && !DELIM.includes(t[j])) j++;
+      const op = t.slice(i, j); i = j;
+      if (op === 'ID') {   // eingebettetes Bild: Binärdaten bis „EI“ überspringen
+        const e = t.slice(i).search(/\sEI(?=[\s]|$)/); i = e < 0 ? n : i + e + 3; st = []; arr = null; continue;
+      }
+      if (!arr) { ruf(op, st); st = []; }
+      continue;
+    }
+    i++;   // unbekanntes Zeichen (Binärdaten) überspringen
+  }
+}
 /** Textstücke einer PDF mit Position. Versteht einfache Schriften (WinAnsi) und eingebettete Schriften mit
-    Zeichentabelle (ToUnicode, z. B. aus Chrome „Als PDF speichern“, Word, Fachprogrammen); auch komprimiert und in Objekt-Streams. */
-async function pdfStuecke(buf) {
+    Zeichentabelle (ToUnicode, z. B. aus Chrome „Als PDF speichern“, Word, Fachprogrammen); auch komprimiert und in Objekt-Streams.
+    Bilder, Schriftdateien und Metadaten werden gar nicht erst entpackt. */
+async function pdfStuecke(buf, fortschritt) {
   const latin = b => new TextDecoder('latin1').decode(b), txt = latin(buf);
-  const kann = 'DecompressionStream' in window;
+  const kann = 'DecompressionStream' in window, t0 = Date.now();
+  const UEBERSPRINGEN = /\/Subtype\s*\/(Image|XML|Type1C|CIDFontType0C|OpenType)|\/Length[123]\b|\/Type\s*\/(XRef|Metadata|EmbeddedFile)/;
   // 1. alle Objekte lesen (auch aus Objekt-Streams)
   const objs = new Map(), streams = [];
-  const re = /(\d+)\s+\d+\s+obj\b/g; let m;
+  const re = /(\d+)\s+\d+\s+obj\b/g; let m, zaehler = 0;
   while ((m = re.exec(txt))) {
-    const ende = txt.indexOf('endobj', m.index); if (ende < 0) break;
-    const inhalt = txt.slice(m.index + m[0].length, ende), sp = inhalt.search(/\bstream\r?\n/);
-    let dict = inhalt, stream = '';
-    if (sp >= 0) {
-      dict = inhalt.slice(0, sp);
-      const start = m.index + m[0].length + sp + inhalt.slice(sp).match(/^stream\r?\n/)[0].length, se = txt.indexOf('endstream', start);
-      const roh = buf.subarray(start, se > 0 ? se : start);
-      stream = /FlateDecode/.test(dict) ? (kann ? await inflate(roh) : '') : latin(roh);
-    }
+    if (++zaehler % 40 === 0) { if (fortschritt) fortschritt(Math.round(60 * m.index / txt.length)); await pause(); }
+    if (Date.now() - t0 > 20000) throw new Error('zu groß');
+    const anfang = m.index + m[0].length;
+    let sPos = txt.indexOf('stream', anfang), oEnde = txt.indexOf('endobj', anfang);
+    if (oEnde < 0) oEnde = txt.length;
+    let dict = '', stream = '', weiter = oEnde;
+    if (sPos >= 0 && sPos < oEnde && txt[sPos - 1] !== 'd') {   // Objekt mit Stream
+      dict = txt.slice(anfang, sPos);
+      let start = sPos + 6; if (txt[start] === '\r') start++; if (txt[start] === '\n') start++;
+      const len = +((dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/) || [])[1] || -1);
+      let se = len >= 0 && txt.substr(start + len, 12).includes('endstream') ? start + len : txt.indexOf('endstream', start);
+      if (se < 0) se = txt.length;
+      if (!UEBERSPRINGEN.test(dict)) {
+        const roh = buf.subarray(start, se);
+        stream = /FlateDecode/.test(dict) ? (kann ? await inflate(roh) : '') : /\/Filter/.test(dict) ? '' : latin(roh);
+      }
+      const e2 = txt.indexOf('endobj', se); weiter = e2 < 0 ? txt.length : e2;
+    } else dict = txt.slice(anfang, oEnde);
     objs.set(+m[1], { dict, stream });
     if (/\/Type\s*\/ObjStm/.test(dict) && stream) {
-      const n = +((dict.match(/\/N\s+(\d+)/) || [])[1] || 0), first = +((dict.match(/\/First\s+(\d+)/) || [])[1] || 0);
+      const nO = +((dict.match(/\/N\s+(\d+)/) || [])[1] || 0), first = +((dict.match(/\/First\s+(\d+)/) || [])[1] || 0);
       const kopf = stream.slice(0, first).trim().split(/\s+/).map(Number);
-      for (let i = 0; i < n; i++) { const a = first + kopf[2 * i + 1], b = i < n - 1 ? first + kopf[2 * i + 3] : stream.length;
+      for (let i = 0; i < nO && i < 5000; i++) { const a = first + kopf[2 * i + 1], b = i < nO - 1 ? first + kopf[2 * i + 3] : stream.length;
         objs.set(kopf[2 * i], { dict: stream.slice(a, b), stream: '' }); }
     } else if (stream && /\bBT\b/.test(stream)) streams.push(stream);
-    re.lastIndex = ende;
+    re.lastIndex = weiter;
   }
   // 2. Zeichentabellen der Schriften und Schriftnamen (/F1 → Schrift)
   const cmapLesen = t => {
@@ -1167,7 +1226,7 @@ async function pdfStuecke(buf) {
     t.replace(/beginbfchar([\s\S]*?)endbfchar/g, (x, b) => { b.replace(/<([0-9a-f]+)>\s*<([0-9a-f]*)>/gi, (y, s, d) => { map[parseInt(s, 16)] = hexStr(d); }); });
     t.replace(/beginbfrange([\s\S]*?)endbfrange/g, (x, b) => {
       b.replace(/<([0-9a-f]+)>\s*<([0-9a-f]+)>\s*(<[0-9a-f]*>|\[[^\]]*\])/gi, (y, lo, hi, d) => {
-        const a = parseInt(lo, 16), e = parseInt(hi, 16);
+        const a = parseInt(lo, 16), e = Math.min(parseInt(hi, 16), a + 65535);
         if (d[0] === '[') { const l = d.match(/<[0-9a-f]*>/gi) || []; for (let c = a; c <= e; c++) map[c] = hexStr((l[c - a] || '<>').slice(1, -1)); }
         else { const h = d.slice(1, -1), basis = hexStr(h); for (let c = a; c <= e; c++) map[c] = basis.slice(0, -1) + String.fromCharCode(basis.charCodeAt(basis.length - 1) + c - a); }
       }); });
@@ -1176,39 +1235,41 @@ async function pdfStuecke(buf) {
   const schrift = {}, namen = {};
   objs.forEach((o, nr) => { const t = o.dict.match(/\/ToUnicode\s+(\d+)\s+\d+\s+R/); if (t && objs.get(+t[1])) schrift[nr] = cmapLesen(objs.get(+t[1]).stream); });
   const fontDict = d => d.replace(/\/([^\s/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g, (x, n, r) => { namen[n] = +r; });
-  objs.forEach(o => { const f = o.dict.match(/\/Font\s*(<<[\s\S]*?>>|(\d+)\s+\d+\s+R)/); if (!f) return;
+  objs.forEach(o => { const f = o.dict.match(/\/Font\s*(<<[^]*?>>|(\d+)\s+\d+\s+R)/); if (!f) return;
     if (f[2] && objs.get(+f[2])) fontDict(objs.get(+f[2]).dict); else fontDict(f[1]); });
   // 3. Text aus den Inhalts-Streams
-  const ent = s => s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (x, g) => ({ n: ' ', r: '', t: ' ', b: '', f: '', '(': '(', ')': ')', '\\': '\\' }[g] ?? String.fromCharCode(parseInt(g, 8))));
+  const ent = s => s.replace(/\\([nrtbf()\\]|[0-7]{1,3}|\r?\n)/g, (x, g) => ({ n: ' ', r: '', t: ' ', b: '', f: '', '(': '(', ')': ')', '\\': '\\' }[g] ?? (/^[0-7]/.test(g) ? String.fromCharCode(parseInt(g, 8)) : '')));
   const WIN = { '\x96': '–', '\x97': '—', '\x84': '„', '\x93': '“', '\x94': '”', '\x92': '’', '\x80': '€' };
   const dec = (bytes, cm) => { if (!cm) return bytes.replace(/[\x80-\x9f]/g, c => WIN[c] || '');
     let s = ''; for (let i = 0; i < bytes.length; i += cm.len) { let c = 0; for (let k = 0; k < cm.len; k++) c = c * 256 + (bytes.charCodeAt(i + k) || 0); s += cm.map[c] ?? ''; } return s; };
-  const hex = h => { h = h.replace(/\s+/g, ''); if (h.length % 2) h += '0'; let s = ''; for (let i = 0; i < h.length; i += 2) s += String.fromCharCode(parseInt(h.slice(i, i + 2), 16)); return s; };
+  const hex = h => { h = h.replace(/[^0-9a-fA-F]/g, ''); if (h.length % 2) h += '0'; let s = ''; for (let i = 0; i < h.length; i += 2) s += String.fromCharCode(parseInt(h.slice(i, i + 2), 16)); return s; };
+  const textVon = (o, cm) => o.s !== undefined ? dec(ent(o.s), cm) : o.h !== undefined ? dec(hex(o.h), cm) : '';
   const stuecke = [], linien = [];
-  streams.forEach((t, ti) => {
-    const flip = (t.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm\b/) || [])[4] < 0 ? -1 : 1;
-    // waagerechte Tabellenlinien (Strich oder dünnes Rechteck) – trennen die Zeilen der Tabelle
-    t.replace(/(-?[\d.]+)\s+(-?[\d.]+)\s+m\s+(-?[\d.]+)\s+(-?[\d.]+)\s+l\b/g, (a, x1, y1, x2, y2) => { if (Math.abs(y1 - y2) < 0.5 && Math.abs(x2 - x1) > 40) linien.push({ ti, y: +y1 * flip }); });
-    t.replace(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\b/g, (a, x, y, w, h) => { if (Math.abs(h) < 3 && Math.abs(w) > 40) linien.push({ ti, y: (+y + h / 2) * flip }); });
-    let x = 0, y = 0, cm = null, k;
-    const tok = /\/([^\s/<>\[\]()]+)\s+-?[\d.]+\s+Tf\b|\[((?:\\.|\([^)\\]*(?:\\.[^)\\]*)*\)|<[0-9a-fA-F\s]*>|[^\]])*)\]\s*TJ|\(((?:\\.|[^)\\])*)\)\s*(?:Tj|'|")|<([0-9a-fA-F\s]*)>\s*Tj|(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]\b|(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b|\bBT\b|T\*/g;
-    while ((k = tok.exec(t))) {
-      if (k[0] === 'BT') { x = 0; y = 0; }
-      else if (k[0] === 'T*') y -= 12;
-      else if (k[1] !== undefined) cm = schrift[namen[k[1]]] || null;
-      else if (k[5] !== undefined) { x += +k[5]; y += +k[6]; }
-      else if (k[7] !== undefined) { x = +k[11]; y = +k[12]; }
-      else {
-        let s = '';
-        if (k[3] !== undefined) s = dec(ent(k[3]), cm);
-        else if (k[4] !== undefined) s = dec(hex(k[4]), cm);
-        else s = k[2].replace(/\(((?:\\.|[^)\\])*)\)|<([0-9a-fA-F\s]*)>|(-?[\d.]+)/g, (a, str, h, num) =>
-          str !== undefined ? dec(ent(str), cm) : h !== undefined ? dec(hex(h), cm) : (+num < -180 ? ' ' : ''));
-        s = s.replace(/\s+/g, ' ').trim();
-        if (s) stuecke.push({ ti, x, y: y * flip, s });
+  for (let ti = 0; ti < streams.length; ti++) {
+    if (fortschritt) fortschritt(60 + Math.round(35 * ti / streams.length)); await pause();
+    if (Date.now() - t0 > 20000) throw new Error('zu groß');
+    let x = 0, y = 0, lead = 12, cm = null, flip = 0, mx = null, my = null;
+    const neu = s => { s = s.replace(/\s+/g, ' ').trim(); if (s) stuecke.push({ ti, x, y: y * (flip || 1), s }); };
+    pdfLexer(streams[ti], (op, o) => {
+      const z = o.filter(v => typeof v === 'number');
+      switch (op) {
+        case 'cm': if (!flip && z.length >= 6) flip = z[3] < 0 ? -1 : 1; break;
+        case 'BT': x = 0; y = 0; break;
+        case 'Tf': { const nm = o.find(v => v && v.name); cm = nm ? schrift[namen[nm.name]] || null : null; break; }
+        case 'TL': if (z.length) lead = z[z.length - 1]; break;
+        case 'Td': case 'TD': if (z.length >= 2) { x += z[z.length - 2]; y += z[z.length - 1]; if (op === 'TD') lead = -z[z.length - 1]; } break;
+        case 'Tm': if (z.length >= 6) { x = z[z.length - 2]; y = z[z.length - 1]; } break;
+        case 'T*': y -= lead; break;
+        case 'Tj': case "'": case '"': { if (op !== 'Tj') y -= lead; const s = o[o.length - 1]; if (s) neu(textVon(s, cm)); break; }
+        case 'TJ': { const a = (o[o.length - 1] || {}).a || [];
+          neu(a.map(v => typeof v === 'number' ? (v < -180 ? ' ' : '') : textVon(v, cm)).join('')); break; }
+        case 'm': if (z.length >= 2) { mx = z[z.length - 2]; my = z[z.length - 1]; } break;
+        case 'l': if (z.length >= 2 && mx !== null) { const [x2, y2] = z.slice(-2);
+          if (Math.abs(y2 - my) < 0.5 && Math.abs(x2 - mx) > 40) linien.push({ ti, y: my * (flip || 1) }); mx = x2; my = y2; } break;
+        case 're': if (z.length >= 4) { const [rx, ry, w, h] = z.slice(-4); if (Math.abs(h) < 3 && Math.abs(w) > 40) linien.push({ ti, y: (ry + h / 2) * (flip || 1) }); } break;
       }
-    }
-  });
+    });
+  }
   // nah beieinander liegende Stücke derselben Zeile zusammenfassen (Chrome schreibt oft Wort für Wort)
   stuecke.sort((a, b) => a.ti - b.ti || b.y - a.y || a.x - b.x);
   const zus = [];
@@ -1273,26 +1334,44 @@ function pdfUebernehmen(erg) {
   });
   log('Stärkemeldung aus PDF ausgefüllt'); save(); R(); staerkeZeigen();
 }
+/** Ladeanzeige mit Fortschrittsbalken (über allem, bis das Einlesen fertig ist) */
+function ladeAnzeige(text) {
+  const d = document.createElement('div'); d.className = 'ladeovl';
+  d.innerHTML = `<div class="ladebox"><div class="spin"></div><div>${esc(text)}</div><div class="balken"><i></i></div></div>`;
+  document.body.appendChild(d);
+  return { setze: p => { const i = d.querySelector('.balken i'); if (i) i.style.width = Math.min(100, p) + '%'; }, weg: () => d.remove() };
+}
+let smLiest = false;
 async function smEinlesen(file) {
+  if (smLiest) return; smLiest = true;
+  const la = ladeAnzeige('Stärkemeldung wird eingelesen …'); await pause();
   try {
+    if (file.size > 40e6) return hinweis('Die PDF ist zu groß (über 40 MB). Bitte die Stärkemeldung als normale PDF speichern, nicht als Scan.');
     const buf = new Uint8Array(await file.arrayBuffer()), txt = new TextDecoder('latin1').decode(buf);
     if (!txt.startsWith('%PDF')) return hinweis('Das ist keine PDF-Datei.');
+    la.setze(5); await pause();
     const pos = txt.indexOf('SIPLANER-SM:');
     if (pos >= 0) {   // eigene Stärkemeldung: alle Angaben sind eingebettet
       const m = txt.slice(pos + 12).match(/^[A-Za-z0-9+/=]+/), d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[0]), c => c.charCodeAt(0))));
       const [y, mo, t] = String(d.datum).split('-');
+      la.weg();
       return frage(`Stärkemeldung vom ${t}.${mo}.${y} (${d.schicht}dienst) einlesen und alles damit ausfüllen? Die jetzigen Angaben werden ersetzt.`, () => {
         S.sm = { ...d.sm, v: 3, datum: S.datum, schicht: S.schicht };
         Object.entries(d.wagen || {}).forEach(([nr, bes]) => setzeWagen(nr, bes));
         log('Stärkemeldung aus PDF eingelesen'); save(); R(); staerkeZeigen(); });
     }
-    const stuecke = await pdfStuecke(buf);
-    if (!stuecke.length) return hinweis('In dieser PDF steht kein lesbarer Text (z. B. ein eingescanntes Bild). Bitte eine PDF aus dem Programm nehmen.');
+    const stuecke = await pdfStuecke(buf, p => la.setze(5 + p * 0.9));
+    la.setze(97); await pause();
+    if (!stuecke.length) { la.weg(); return hinweis('In dieser PDF steht kein lesbarer Text (z. B. ein eingescanntes Bild). Bitte eine PDF aus dem Programm nehmen.'); }
     const erg = pdfZuordnen(stuecke);
+    la.weg();
     if (!erg.length) return hinweis('In der PDF wurden keine bekannten Bezeichnungen mit Namen gefunden.');
     const liste = erg.map(e => `${e.def.t}: ${e.namen.map(anzeigeName).join(', ')}`).join(' · ');
     frage(`Aus der PDF erkannt – ${liste}. Damit ausfüllen?`, () => pdfUebernehmen(erg));
-  } catch (e) { hinweis('Die PDF konnte nicht gelesen werden.'); }
+  } catch (e) {
+    la.weg();
+    hinweis(e && e.message === 'zu groß' ? 'Die PDF ist zu umfangreich – das Einlesen wurde nach 20 Sekunden abgebrochen, damit der Browser nicht hängt.' : 'Die PDF konnte nicht gelesen werden.');
+  } finally { la.weg(); smLiest = false; }
 }
 
 function speichern(blob, name) {
@@ -1395,11 +1474,67 @@ async function dateiLesen(file) {
     hinweis('Diese Datei enthält keine lesbaren Daten. Bitte die Daten-PDF oder eine gesicherte JSON-Datei wählen (die PDF nicht mit einem anderen Programm neu speichern).');
   }
 }
-function sichern() {
+/** Alle Einstellungen (auch Checkliste, Personal, Müllabfuhr) als PDF sichern – lesbar ausgedruckt und zum Wiederladen eingebettet */
+function datenPdf() {
+  const W = 595.28, H = 841.89, L = 40, R0 = W - 40, seiten = []; let ops, y;
+  const cv = document.createElement('canvas').getContext('2d');
+  const breite = (t, b, g) => { cv.font = (b ? 'bold ' : '') + g + 'px Arial, Helvetica, sans-serif'; return cv.measureText(t).width; };
+  const SONDER = { 0x2013: 0x96, 0x2014: 0x97, 0x20ac: 0x80, 0x201e: 0x84, 0x201c: 0x93, 0x201d: 0x94, 0x2019: 0x92, 0x2212: 0x2d, 0x2192: 0x3e };
+  const enc = t => [...String(t)].map(c => { const k = c.codePointAt(0), ch = String.fromCharCode(k < 256 ? k : (SONDER[k] || 63));
+    return '()\\'.includes(ch) ? '\\' + ch : ch; }).join('');
+  const seite = () => { ops = []; seiten.push(ops); y = 50; };
+  const platz = h => { if (y + h > H - 40) seite(); };
+  const txt = (x, t, b, g) => ops.push(`BT /F${b ? 2 : 1} ${g} Tf ${x.toFixed(2)} ${(H - y).toFixed(2)} Td (${enc(t)}) Tj ET`);
+  const umbruch = (t, w, b, g) => { const out = []; String(t).split('\n').forEach(abs => { let a = '';
+    abs.split(' ').forEach(wd => { const v = a ? a + ' ' + wd : wd; if (a && breite(v, b, g) > w) { out.push(a); a = wd; } else a = v; }); out.push(a); }); return out; };
+  const zeile = (lab, wert) => { const ls = umbruch(wert === '' || wert == null ? '–' : wert, R0 - L - 150, false, 9.5);
+    platz(16); txt(L, lab, true, 9.5);
+    ls.forEach((l, i) => { if (i) { y += 12.5; if (y > H - 40) seite(); } txt(L + 150, l, false, 9.5); });
+    y += 15.5; ops.push(`0.75 G 0.4 w ${L} ${(H - y + 10.5).toFixed(2)} m ${R0} ${(H - y + 10.5).toFixed(2)} l S`); };
+  const titel = t => { platz(34); y += 12; txt(L, t, true, 12); y += 6; ops.push(`0 G 1 w ${L} ${(H - y).toFixed(2)} m ${R0} ${(H - y).toFixed(2)} l S`); y += 14; };
+  const liste = (lab, arr) => zeile(lab, arr.length ? arr.join('\n') : '');
+  seite();
+  txt(L, 'Innendienst-Panel – Daten', true, 18); y += 18;
+  txt(L, `Stand ${datumDE()} ${hm(new Date())} · gesichert aus dem Panel`, false, 10); y += 16;
+  umbruch('Nur für den Dienstgebrauch. Nicht veröffentlichen, nicht auf GitHub oder in öffentliche Ordner hochladen. Laden: Einstellungen (Zahnrad) → „Aus Datei laden“ → diese PDF wählen. Die PDF nicht mit einem anderen Programm neu speichern.', R0 - L, true, 9.5)
+    .forEach(l => { txt(L, l, true, 9.5); y += 12.5; });
+  titel('Allgemein');
+  zeile('Rufnamen-Präfix', S.praefix);
+  DIENST_NAMEN.forEach(k => zeile(k + 'dienst', spanne(S.dienste[k][0], S.dienste[k][1])));
+  zeile('Objekt', S.objekt); zeile('Öffnung', spanne(S.oeffnung[0], S.oeffnung[1])); zeile('Bewachung vor/nach', S.puffer + ' Min');
+  zeile('Nie am Objekt', S.nieObjekt.join(', ')); zeile('Schnellauswahl EM', S.emSchnell.join(', '));
+  zeile('Aufteilung', String(S.teile) === 'auto' ? 'automatisch' : S.teile + ' Teile');
+  liste('Lapper', lapperText() ? lapperText().split('\n') : []);
+  titel('Checkliste');
+  liste('Punkte', S.checkliste);
+  zeile('Müllabfuhr', S.muell ? [S.muell.start, ...S.muell.tonnen.map(t => t.name + ' ' + t.alle)].join(', ') : '');
+  if (S.muellTermine.length) zeile('Abfuhrtermine', S.muellTermine.map(t => t.d.split('-').reverse().join('.') + ' ' + t.art).join(' · '));
+  titel('Stärkemeldung und Mail');
+  zeile('Dienststelle', S.dienststelle); liste('Funktionen', funktText() ? funktText().split('\n') : []);
+  zeile('Einsatzmittel', `${S.emAnzahl} × ${S.emBez} = ${S.emNr}` + (versatzText() ? ` · versetzt ${versatzText()}` : ''));
+  zeile('Praktikanten', S.prakBez); zeile('Mail Leitstelle', S.leitstelleMail); zeile('Betreff-Zusatz', S.betreffZusatz); zeile('Signatur', S.signatur);
+  titel(`Personal (${S.personal.length})`);
+  liste('Name, Telefon, Vorname', S.personal);
+  // Datei zusammensetzen
+  const obj = ['', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
+  const add = t => obj.push(t);
+  const kids = seiten.map((o, i) => { o.push(`BT /F1 8 Tf ${R0 - 40} 22 Td (${enc('Seite ' + (i + 1) + '/' + seiten.length)}) Tj ET`);
+    const st = o.join('\n'); add(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${obj.length} 0 R >>`); return obj.length; });
+  obj[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+  obj[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const off = [];
+  obj.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
+    `trailer\n<< /Size ${obj.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   const daten = {}; EIN.forEach(k => daten[k] = S[k]);
-  const blob = new Blob([JSON.stringify({ typ: 'Innendienst-Panel Einstellungen', version: 2, stand: heute(), daten }, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Innendienst-Panel Einstellungen.json';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  out += '%' + MARKE + b64(new TextEncoder().encode(JSON.stringify({ typ: 'Innendienst-Panel Einstellungen', version: 2, stand: heute(), daten }))) + '\n';
+  return Uint8Array.from(out, c => c.charCodeAt(0));
+}
+function sichern() {
+  speichern(new Blob([datenPdf()], { type: 'application/pdf' }), 'Innendienst-Panel Daten.pdf');
+  log('Daten als PDF gesichert');
 }
 $('#datei').addEventListener('change', e => { if (e.target.files[0]) dateiLesen(e.target.files[0]); });
 
@@ -1420,7 +1555,7 @@ const versatzText = () => Object.entries(S.emVersatz || {}).map(([n, v]) => `${n
 function einstellungen() {
   const zeit = (id, v) => `<input type="time" id="${id}" value="${esc(v || '')}">`;
   dialog(`<h3>⚙ Einstellungen <span class="version">Version ${VERSION} · © 2026 Lucas Rockel (@AnzeigenApp)</span></h3>
-    <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern">Als Datei sichern</button>
+    <div class="row" style="margin-bottom:12px"><button class="p" data-a="laden">Aus Datei laden</button><button data-a="sichern" title="Alle Einstellungen inkl. Checkliste, Personal und Müllabfuhr als PDF – lässt sich hier wieder laden">Als PDF sichern</button>
       ${'Notification' in window && Notification.permission !== 'granted' ? '<button data-a="benachr">🔔 Systemmeldungen erlauben</button>' : ''}</div>
     <div class="feld"><label>Rufnamen-Präfix (31 → Präfix/31)</label><input id="eP" maxlength="2" inputmode="numeric" value="${esc(S.praefix)}"></div>
     ${DIENST_NAMEN.map(k => `<div class="feld"><label>${k}dienst von – bis</label><div class="zwei">${zeit('eD' + k + '0', S.dienste[k][0])}${zeit('eD' + k + '1', S.dienste[k][1])}</div></div>`).join('')}
@@ -1433,7 +1568,7 @@ function einstellungen() {
     <div class="feld"><label>Objekt: übrige Zeit aufteilen in</label><select id="eT">
       ${['auto', '2', '3', '4', '5', '6', '7', '8'].map(v => `<option value="${v}" ${String(S.teile) === v ? 'selected' : ''}>${v === 'auto' ? 'automatisch (je EM 1)' : v + ' Teile'}</option>`).join('')}</select></div>
     <div class="feld"><label>Personal – eine Zeile pro Person: „Name Dienstgrad, Telefonnummer, Vorname“ (Nummer bekommt automatisch drei Nullen vorne)</label><textarea id="eN" style="min-height:200px">${esc(S.personal.join('\n'))}</textarea></div>
-    <div class="feld"><label>Checkliste – ein Punkt pro Zeile (wird bei „Neuer Tag“ zurückgesetzt)</label><textarea id="eCk" style="min-height:80px">${esc(S.checkliste.join('\n'))}</textarea></div>
+    <div class="feld"><label>Checkliste – ein Punkt pro Zeile (wird bei „Zurücksetzen“ zurückgesetzt)</label><textarea id="eCk" style="min-height:80px">${esc(S.checkliste.join('\n'))}</textarea></div>
     <h3 style="margin-top:16px">Stärkemeldung</h3>
     <div class="feld"><label>Dienststelle in der Überschrift</label><input id="eDs" value="${esc(S.dienststelle)}"></div>
     <div class="feld"><label>Funktionen – eine Zeile je Funktion: „Kürzel, Bezeichnung, Führung, -15, +15, Wagen 21, Früh 07:00-14:00“ („Führung“ zählt als Führungskraft; -15 = 15 Min früher, +15 = 15 Min länger; Wagen = eigenes Fahrzeug, zählt nicht als Zusatzwagen)</label><textarea id="eFk" style="min-height:110px">${esc(funktText())}</textarea></div>
