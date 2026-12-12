@@ -340,7 +340,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '12.12.2026 · 10:30';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '12.12.2026 · 12:15';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -356,12 +356,13 @@ const datumDE = () => { const [y, m, d] = S.datum.split('-'); return `${d}.${m}.
 
 /* ---------- Einstellungen (nur lokal gespeichert) ---------- */
 const EIN = ['praefix', 'dienste', 'objekt', 'oeffnung', 'puffer', 'lapperListe', 'nieObjekt', 'teile', 'personal',
-             'funktionen', 'emBez', 'emNr', 'emAnzahl', 'emVersatz', 'emSchnell', 'prakBez', 'dienststelle', 'leitstelleMail', 'betreffZusatz', 'signatur', 'checkliste'];
+             'funktionen', 'emBez', 'emNr', 'emAnzahl', 'emVersatz', 'emSchnell', 'prakBez', 'dienststelle', 'leitstelleMail', 'betreffZusatz', 'signatur', 'checkliste', 'muell', 'muellTermine'];
 const einLeer = () => ({ praefix: '', dienste: { 'Früh': ['', ''], 'Spät': ['', ''], 'Nacht': ['', ''] }, objekt: '',
   oeffnung: ['', ''], puffer: 30, lapperListe: [], nieObjekt: [], teile: 'auto', personal: [],
   funktionen: [{ k: 'DGL', bez: 'DGL', fuehrung: true }, { k: 'SI', bez: 'SI' }, { k: 'AP', bez: 'AP' }, { k: 'WDF', bez: 'WDF' }, { k: 'SA', bez: 'SA' }],
   emBez: 'F{n}', emNr: '', emAnzahl: 3, emVersatz: {}, emSchnell: [], prakBez: 'Prak', dienststelle: '', leitstelleMail: '', betreffZusatz: '', signatur: '{name}\n{dienstgrad}',
-  checkliste: ['Mülltonnen reinholen', 'Stärkemeldung an Leitstelle gesendet @Beginn', 'Objektplan in Gruppe gesendet @Beginn'] });
+  muell: null, muellTermine: [],
+  checkliste: ['Mülltonnen reinholen #Müll', 'Stärkemeldung an Leitstelle gesendet @Beginn', 'Objektplan in Gruppe gesendet @Beginn'] });
 const tagLeer = () => ({ datum: heute(), schicht: 'Früh', von: '', bis: '', fz: [], plan: [], planGezeigt: '', notiz: '', log: [],
   synAus: [], lapAus: false, synEnde: '', sm: null, toastWeg: [], check: {} });
 const konfiguriert = () => DIENST_NAMEN.some(d => S.dienste[d] && S.dienste[d][0] && S.dienste[d][1]);
@@ -379,10 +380,12 @@ if (alt && !alt.lapperListe) S.lapperListe = lapperAlt(alt) || [];
 if (!S.dienste || typeof S.dienste !== 'object') S.dienste = einLeer().dienste;
 ['lapperListe', 'nieObjekt', 'personal', 'synAus', 'toastWeg', 'fz', 'plan', 'log'].forEach(k => { if (!Array.isArray(S[k])) S[k] = []; });
 if (!Array.isArray(S.funktionen) || !S.funktionen.length) S.funktionen = einLeer().funktionen;
+S.funktionen = S.funktionen.filter(f => f.k !== 'SA');   // SA = Zusatzwagen, keine Funktion
 if (!Array.isArray(S.oeffnung)) S.oeffnung = ['', ''];
 if (!Array.isArray(S.checkliste)) S.checkliste = einLeer().checkliste;
-S.checkliste = S.checkliste.map(t => t === 'Müll rausgebracht' || t === 'Mülltonnen reingeholt' ? 'Mülltonnen reinholen' : /gesendet$/.test(t) && /Stärkemeldung|plan in Gruppe/.test(t) ? t + ' @Beginn' : t);
+S.checkliste = S.checkliste.map(t => t === 'Müll rausgebracht' || t === 'Mülltonnen reingeholt' || t === 'Mülltonnen reinholen' ? 'Mülltonnen reinholen #Müll' : /gesendet$/.test(t) && /Stärkemeldung|plan in Gruppe/.test(t) ? t + ' @Beginn' : t);
 if (!Array.isArray(S.emSchnell)) S.emSchnell = [];
+if (!Array.isArray(S.muellTermine)) S.muellTermine = [];
 if (!S.emVersatz || typeof S.emVersatz !== 'object') S.emVersatz = {};
 if (!S.check || typeof S.check !== 'object') S.check = {};
 if (!S.smZeiten || typeof S.smZeiten !== 'object') S.smZeiten = {};
@@ -581,11 +584,11 @@ function R(planBleibt) {
   $('#cebInfo').textContent = fehlt || '';
 
   /* Checkliste zum Abhaken – „@Beginn“ oder „@06:00“ = bis dahin erledigt, sonst rot mit ! */
-  const cps = S.checkliste.map(checkPunkt), erledigt = cps.filter(c => S.check[ckKey(c.t)]).length;
+  const cps = S.checkliste.map((roh, i) => ({ ...checkPunkt(roh), i })).filter(c => c.zeigen !== false), erledigt = cps.filter(c => S.check[ckKey(c.t)]).length;
   $('#checkInfo').textContent = cps.length ? `${erledigt} von ${cps.length}` : '';
-  $('#checkl').innerHTML = cps.map((c, i) => { const ok = S.check[ckKey(c.t)], rot = !ok && c.ueber;
-    return `<div class="cz"><button class="${ok ? 'ok' : rot ? 'spaet' : ''}" data-a="check" data-i="${i}"><span class="hk">${ok ? '✓' : rot ? '!' : ''}</span><span class="ct">${esc(c.t)}</span></button><button class="cweg" data-a="checkweg" data-i="${i}" title="Punkt entfernen">✕</button></div>`; }).join('')
-    + '<input data-a="checkneu" placeholder="+ eigener Punkt (optional „@06:00“), Enter" autocomplete="off">';
+  $('#checkl').innerHTML = cps.map(c => { const ok = S.check[ckKey(c.t)], rot = !ok && c.ueber, i = c.i;
+    return `<div class="cz"><button class="${ok ? 'ok' : rot ? 'spaet' : ''}" data-a="check" data-i="${i}"><span class="hk">${ok ? '✓' : rot ? '!' : ''}</span><span class="ct">${esc(c.t)}${c.zusatz ? ` <small style="opacity:.75">(${esc(c.zusatz)})</small>` : ''}</span></button><button class="cweg" data-a="checkweg" data-i="${i}" title="Punkt entfernen">✕</button></div>`; }).join('')
+    + '<input data-a="checkneu" placeholder="+ eigener Punkt (optional „@06:00“, „@Ende-60“, „#Mi“, „#Früh“), Enter" autocomplete="off">';
 
 
   erinnerung();
@@ -748,15 +751,42 @@ function planZeigen() {
   S.planGezeigt = planSig(); log('Plan angezeigt'); save(); R();
 }
 
+/* ---------- Müllabfuhr: welche Tonnen kommen heute? ---------- */
+function muellHeute() {
+  const heuteT = S.datum;
+  if (S.muellTermine.length) return [...new Set(S.muellTermine.filter(t => t.d === heuteT).map(t => t.art))];
+  const r = S.muell; if (!r || !r.start || !Array.isArray(r.tonnen)) return [];
+  const [y, m, d] = heuteT.split('-').map(Number), [ys, ms, ds] = r.start.split('-').map(Number);
+  const tage = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ys, ms - 1, ds)) / 864e5);
+  if (tage % 7 !== 0) return [];
+  const wochen = tage / 7;
+  return r.tonnen.filter(t => ((wochen % t.alle) + t.alle) % t.alle === 0).map(t => t.name);
+}
+/** Abfuhrtermine aus einer iCal-Datei (Abfallnavi der Stadt) */
+function icsLesen(text) {
+  const art = s => /rest|grau/i.test(s) ? 'grau' : /papier|blau/i.test(s) ? 'blau' : /gelb|wertstoff|verpack/i.test(s) ? 'gelb' : /bio|braun/i.test(s) ? 'braun' : s.trim();
+  return text.replace(/\r?\n[ \t]/g, '').split('BEGIN:VEVENT').slice(1).map(v => {
+    const d = (v.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/) || []), sum = (v.match(/SUMMARY[^:]*:(.*)/) || [])[1] || '';
+    return d[1] ? { d: `${d[1]}-${d[2]}-${d[3]}`, art: art(sum) } : null; }).filter(Boolean);
+}
+
 /* ---------- Checkliste: Fälligkeit ---------- */
 const ckKey = t => S.schicht + '|' + t;   // abgehakt wird je Dienst
+/** Checklistenpunkt lesen: „#Müll“ = nur an Abfuhrtagen, „#Mi“ = nur mittwochs, „#Früh“ = nur im Frühdienst,
+    „@Beginn“, „@06:00“, „@+30“ oder „@Ende-60“ = bis dahin erledigt (sonst gelb mit „!“) */
 function checkPunkt(roh) {
-  const m = String(roh).match(/^(.*?)\s*@\s*(beginn|\+?\d+|\d{1,2}:\d{2})\s*$/i), t = (m ? m[1] : String(roh)).replace(/\s*@.*$/, '');
-  const [a, b] = S.dienste[S.schicht] || []; if (!m || !a || !b) return { t };
+  roh = String(roh);
+  const tags = (roh.match(/#[^\s#@]+/g) || []).map(x => x.slice(1).toLowerCase()); roh = roh.replace(/\s*#[^\s#@]+/g, '').trim();
+  const TAGE = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'], [yy, mm, dd] = S.datum.split('-').map(Number), wt = TAGE[new Date(yy, mm - 1, dd).getDay()];
+  const tagF = tags.filter(x => TAGE.includes(x)), dienstF = tags.filter(x => DIENST_NAMEN.some(d => d.toLowerCase() === x));
+  let zeigen = (!tagF.length || tagF.includes(wt)) && (!dienstF.length || dienstF.includes(S.schicht.toLowerCase())), zusatz = '';
+  if (tags.some(x => /^m(ü|ue)ll$/.test(x))) { const heute = muellHeute(); zeigen = zeigen && heute.length > 0; zusatz = heute.join(', '); }
+  const m = roh.match(/^(.*?)\s*@\s*(beginn|ende\s*-\s*\d+|ende|\+?\d+|\d{1,2}:\d{2})\s*$/i), t = (m ? m[1] : roh).replace(/\s*@.*$/, '');
+  const [a, b] = S.dienste[S.schicht] || []; if (!m || !a || !b) return { t, zeigen, zusatz };
   const A = minOf(a), lang = (minOf(b) - A + 1440) % 1440 || 1440;
-  const off = /^beginn$/i.test(m[2]) ? 0 : m[2].includes(':') ? (minOf(m[2]) - A + 1440) % 1440 : +m[2];
+  const off = /^beginn$/i.test(m[2]) ? 0 : /^ende/i.test(m[2]) ? lang - (+(m[2].match(/\d+/) || [0])[0]) : m[2].includes(':') ? (minOf(m[2]) - A + 1440) % 1440 : +m[2];
   const seit = (nowMin() - A + 1440) % 1440;
-  return { t, ueber: seit >= off && seit < lang, zeit: tOf(A + off) };
+  return { t, zeigen, zusatz, ueber: seit >= off && seit < lang, zeit: tOf(A + off) };
 }
 
 /* ---------- Erinnerungen: 15 Min vor dem Wechsel am Objekt, fällige Checkliste ---------- */
@@ -768,7 +798,7 @@ function erinnerung() {
     liste.push({ key: S.datum + '|' + p.von + '|' + planName(p), text: `🏠 In ${minOf(p.von) - n} Min Wechsel ${objName()} ${p.von}: ${vor ? planName(vor) + ' → ' : ''}${planName(p)}` }); }
   const zeigen = liste.filter(x => !S.toastWeg.includes(x.key));
   // Fällige Checkliste (z. B. 06:00 / 13:00 / 21:00): Popup, einmal je Dienst
-  const offenC = S.checkliste.map(checkPunkt).filter(c => c.ueber && !S.check[ckKey(c.t)])
+  const offenC = S.checkliste.map(checkPunkt).filter(c => c.zeigen !== false && c.ueber && !S.check[ckKey(c.t)])
     .map(c => ({ ...c, key: S.datum + '|' + S.schicht + '|' + c.t })).filter(c => !S.toastWeg.includes(c.key));
   if (offenC.length && !document.querySelector('.dlg')) faelligPopup(offenC[0]);
   $('#toasts').innerHTML = zeigen.map(x => `<div class="toast ${x.rot ? 'rot' : ''}"><span>${esc(x.text)}</span><button data-a="toastweg" data-k="${esc(x.key)}" title="wegklicken">✕</button></div>`).join('');
@@ -833,7 +863,7 @@ function cebiusZeigen() {
 }
 
 /* ---------- Stärkemeldung für die Leitstelle ---------- */
-const ABW = ['Krank', 'Urlaub', 'Fortbildung', 'Vario'];      // zählen nicht zur Stärke (weitere Spalten in der Meldung möglich)
+const ABW = ['Krank', 'Urlaub', 'Fortbildung', 'Vario', 'Dienstfrei'];      // zählen nicht zur Stärke (weitere Spalten in der Meldung möglich)
 const dz = () => S.dienste[S.schicht] || ['', ''];
 const versetzt = (t, a, b) => t[0] && t[1] ? [tOf(minOf(t[0]) + a), tOf(minOf(t[1]) + b)] : t.slice();
 const smZeit = (key, def) => (S.smZeiten[S.schicht + '|' + key] || def || dz()).slice();   // immer Kopie
@@ -856,12 +886,14 @@ const lapNr = l => slotNr('lap:' + l.nr, formatNr(l.nr));
 const lapGebunden = l => lapImDienst(l) || S.fz.some(f => f.nr === lapNr(l));   // Namen kommen aus der Kachel
 const fnWagen = () => S.funktionen.filter(fk => fk.wagen).map(fk => formatNr(fk.wagen));   // z. B. 21 = DGL-Wagen
 /** Kacheln, die weder F1–Fn, Lapper noch Funktions-Wagen sind = Zusatzwagen (Überstärke) */
-const extraWagen = () => { const belegt = new Set([...emListe().map(e => e.nr), ...S.lapperListe.map(lapNr), ...fnWagen()]);
-  return S.fz.filter(f => !belegt.has(f.nr)).sort(kachelSort); };
+/** Zusatzwagen: nur die in der Meldung mit „+“ hinzugefügten */
+const extraWagen = () => { const zw = smAktuell() ? (S.sm.zw || []) : [];
+  return zw.map(nr => S.fz.find(f => f.nr === nr)).filter(Boolean); };
 const abwKategorien = () => [...ABW, ...(smAktuell() ? S.sm.abwKat : [])];
 function abwesend() { return new Set(smAktuell() ? Object.values(S.sm.abw).flat() : []); }
 function smStand() {
-  const sm = smAktuell() ? S.sm : { v: 3, datum: S.datum, schicht: S.schicht, nr: {}, fn: {}, em: {}, lap: {}, extra: {}, prak: {}, zusatz: [], zusatzJa: false, abw: {}, abwKat: [] };
+  const sm = smAktuell() ? S.sm : { v: 3, datum: S.datum, schicht: S.schicht, nr: {}, fn: {}, em: {}, lap: {}, extra: {}, prak: {}, zusatz: [], zusatzJa: false, abw: {}, abwKat: [], zw: [] };
+  if (!Array.isArray(sm.zw)) sm.zw = [];
   S.sm = sm;
   S.funktionen.forEach(fk => { if (!sm.fn[fk.k]) sm.fn[fk.k] = { name: '', zeit: smZeit('fn:' + fk.k, fnStd(fk)) }; });
   emListe().forEach(e => { if (!sm.em[e.n]) sm.em[e.n] = { zeit: smZeit('em:' + e.n, emStd(e.n)) }; });
@@ -922,17 +954,17 @@ function staerkeZeigen() {
   const ez = (pfad, t) => `<input type="time" tabindex="-1" data-sm="${pfad}.0" value="${esc(t[0])}"><input type="time" tabindex="-1" data-sm="${pfad}.1" value="${esc(t[1])}">`;
   const nm = (attr, wert, ph) => `<input class="nm qs" list="pliste" placeholder="${ph || 'Name'}" ${attr} value="${esc(anzeigeName(wert || ''))}" autocomplete="off">`;
   const prak = key => sm.prak[key] || sm.n3auf === key
-    ? `<input class="nm qs n3" list="pliste" placeholder="Name 3" data-n3="${esc(key)}" value="${esc(anzeigeName(sm.prak[key] || ''))}" autocomplete="off" title="Dritte Person – zählt zur Stärke, wenn sie in der Personalliste steht, sonst als Praktikant/in">`
+    ? `<input class="nm qs n3" list="pliste" placeholder="Besatzungsmitglied hinzufügen" data-n3="${esc(key)}" value="${esc(anzeigeName(sm.prak[key] || ''))}" autocomplete="off" title="Dritte Person – zählt zur Stärke, wenn sie in der Personalliste steht, sonst als Praktikant/in">`
     : `<button class="plus3" tabindex="-1" data-x="n3auf" data-k="${esc(key)}" title="dritte Person hinzufügen">+</button>`;
   const rn = (key, nr) => `<input class="rn" tabindex="-1" list="rnliste" data-rn="${esc(key)}" value="${esc(nr)}" title="Rufname ändern (z. B. anderer Wagen bei Defekt)">`;
-  const wagenNamen = (nr, f) => nm(`data-wagen="${esc(nr)}"`, f && f.bes[0], 'Name 1') + nm(`data-wagen="${esc(nr)}"`, f && f.bes[1], 'Name 2');
+  const BM = 'Besatzungsmitglied hinzufügen';
+  const wagenNamen = (nr, f) => nm(`data-wagen="${esc(nr)}"`, f && f.bes[0], BM) + nm(`data-wagen="${esc(nr)}"`, f && f.bes[1], BM);
   const rufe = [...new Set([...S.emSchnell.map(formatNr), ...S.fz.map(f => f.nr)].filter(Boolean))];
   const st = staerke(smZeilen());
   const html = `<div class="sm"><h3>Stärkemeldung ${datumDE()} · ${S.schicht}dienst</h3>
-    <div class="k">Name anfangen, dann Enter oder Tab: der oberste passende Name wird genommen und es geht zum nächsten Namen. Leer lassen = keiner.</div>
     <datalist id="rnliste">${rufe.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
     <div class="spalten"><section><h4>Funktionen</h4>
-    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.bez)}<small>${fk.wagen ? esc(formatNr(fk.wagen)) : ''}${fk.fuehrung ? (fk.wagen ? ' · ' : '') + 'Führung' : ''}</small></div>
+    ${S.funktionen.map(fk => `<div class="z"><div class="lb">${esc(fk.bez)}${fk.fuehrung ? '<small>Führung</small>' : ''}</div>
       ${nm(`data-sm="fn.${esc(fk.k)}.name"`, sm.fn[fk.k].name, 'keiner')}${ez('fn.' + fk.k + '.zeit', sm.fn[fk.k].zeit)}</div>`).join('')}
     <h4>Abwesend – zählt nicht zur Stärke</h4>
     ${abwKategorien().map(k => `<div class="z zwei2"><div class="lb">${esc(k)}</div><div class="chips">${(sm.abw[k] || []).map((n, i) =>
@@ -945,19 +977,19 @@ function staerkeZeigen() {
     <h4>Lapper</h4>
     ${S.lapperListe.map(l => { const v = sm.lap[l.nr], nr = lapNr(l), f = S.fz.find(x => x.nr === nr);
       return `<div class="z wagen"><div class="lb">${esc(l.bez || 'Lap')}${rn('lap:' + l.nr, nr)}</div>
-        ${lapGebunden(l) ? wagenNamen(nr, f) + prak(nr) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, 'Name 1') + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, 'Name 2') + prak('lap:' + l.nr)}
+        ${lapGebunden(l) ? wagenNamen(nr, f) + prak(nr) : nm(`data-sm="lap.${esc(l.nr)}.n1"`, v.n1, BM) + nm(`data-sm="lap.${esc(l.nr)}.n2"`, v.n2, BM) + prak('lap:' + l.nr)}
         ${ez('lap.' + l.nr + '.zeit', v.zeit)}</div>`; }).join('') || '<div class="k">Keine Lapper unter ⚙ eingetragen.</div>'}
-    <h4>SA – Zusatzwagen (Überstärke)</h4>
-    ${extraWagen().map(f => `<div class="z wagen"><div class="lb">SA<input class="rn" tabindex="-1" list="rnliste" data-xnr="${f.id}" value="${esc(f.nr)}" title="Rufname des Zusatzwagens"></div>
+    <h4>Zusatzwagen</h4>
+    ${extraWagen().map(f => `<div class="z wagen"><div class="lb">SA<input class="rn" tabindex="-1" list="rnliste" data-xnr="${f.id}" value="${esc(f.nr)}" title="Rufname des Zusatzwagens"><button class="klein" tabindex="-1" data-x="zwweg" data-nr="${esc(f.nr)}" title="Zusatzwagen aus der Meldung nehmen" style="margin-top:3px">✕</button></div>
       ${wagenNamen(f.nr, f)}${prak(f.nr)}${ez('extra.' + f.id + '.zeit', sm.extra[f.id].zeit)}</div>`).join('')}
-    <div class="z zwei2"><div class="lb"></div><div class="row"><input class="rn" style="width:120px" list="rnliste" data-zneu placeholder="+ Wagen 11/…" title="Rufname wählen, dann Enter"><span class="k">Rufname des Zusatzwagens wählen, dann Enter</span></div></div>
+    ${sm.zwAuf ? `<div class="z zwei2"><div class="lb"></div><div class="row"><input class="rn" style="width:120px" list="rnliste" data-zneu placeholder="11/…" title="Rufname wählen, dann Enter"><span class="k">Rufname wählen, dann Enter</span></div></div>`
+      : '<button class="plus3" tabindex="-1" data-x="zwauf" title="Zusatzwagen hinzufügen">+</button>'}
     ${sm.zusatzJa && sm.zusatz.length ? sm.zusatz.map((w, i) => `<div class="z wagen" style="margin-top:6px"><input tabindex="-1" placeholder="SA" data-sm="zusatz.${i}.bez" value="${esc(w.bez)}">
       ${nm(`data-sm="zusatz.${i}.n1"`, w.n1, 'Name 1')}${nm(`data-sm="zusatz.${i}.n2"`, w.n2, 'Name 2')}${nm(`data-sm="zusatz.${i}.n3"`, w.n3, 'Name 3')}${ez('zusatz.' + i + '.zeit', w.zeit)}</div>`).join('') + '' : ''}
     </section></div>
     <div class="fuss"><span class="staerke" id="smSt">Stärke ${st.text}${st.delta ? `<small>${st.delta}</small>` : ''}</span>
       <button data-x="zu">Schließen</button><button data-x="einlesen" title="Stärkemeldung oder Plan als PDF einlesen – die Angaben werden übernommen">📄 PDF einlesen</button><input type="file" id="smDatei" accept=".pdf,application/pdf" hidden>
       <button class="p" data-x="pdf">PDF herunterladen</button>
-      ${teilenMoeglich() ? '<button data-x="teilen" title="PDF über Windows teilen – Outlook auswählen, die PDF hängt dann direkt an einer neuen Mail">📎 Teilen → Outlook</button>' : ''}
       <button class="g" data-x="mail" title="Erstellt die PDF und eine Outlook-Mail an die Leitstelle mit der PDF im Anhang">📧 Outlook öffnen (mit PDF)</button></div></div>`;
   const vorhanden = document.querySelector('.ovl .sm');
   const o = vorhanden ? vorhanden.closest('.ovl') : popup('', 'dunkel smbox'), box = o.querySelector('.box');
@@ -990,6 +1022,8 @@ function staerkeZeigen() {
     if (x === 'zj0') s.zusatzJa = false;
     if (x === 'zj1') { s.zusatzJa = true; if (!s.zusatz.length) s.zusatz.push({ bez: 'SA', n1: '', n2: '', n3: '', zeit: dz().slice() }); }
     if (x === 'zusatzneu') s.zusatz.push({ bez: 'SA', n1: '', n2: '', n3: '', zeit: dz().slice() });
+    if (x === 'zwauf') { s.zwAuf = true; save(); staerkeZeigen(); const i = o.querySelector('[data-zneu]'); if (i) i.focus(); return; }
+    if (x === 'zwweg') { s.zw = s.zw.filter(n => n !== e.target.dataset.nr); }
     if (x === 'n3auf') { s.n3auf = e.target.dataset.k; save(); staerkeZeigen(); const i = o.querySelector(`[data-n3="${CSS.escape(s.n3auf)}"]`); if (i) i.focus(); return; }
     if (x === 'einlesen') { const i = o.querySelector('#smDatei'); i.value = ''; return i.click(); }
     save(); staerkeZeigen();
@@ -1010,8 +1044,9 @@ function smEingabe(e) {
     return; }
   if (el.dataset.zneu !== undefined || el.dataset.xnr !== undefined) {   // Zusatzwagen anlegen bzw. Rufname ändern
     if (e.type !== 'change') return; const nr = formatNr(el.value); if (!nr) return;
-    if (el.dataset.xnr !== undefined) { const f = byId(el.dataset.xnr); if (f && !S.fz.some(x => x.nr === nr)) { log(`${f.nr} heißt jetzt ${nr}`); f.nr = nr; } }
-    else if (!S.fz.some(x => x.nr === nr)) { S.fz.push({ id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [], schicht: S.schicht }); log(nr + ' eingetragen (Zusatzwagen)'); }
+    if (el.dataset.xnr !== undefined) { const f = byId(el.dataset.xnr), s2 = smStand(); if (f && !S.fz.some(x => x.nr === nr)) { log(`${f.nr} heißt jetzt ${nr}`); s2.zw = s2.zw.map(n => n === f.nr ? nr : n); f.nr = nr; } }
+    else { if (!S.fz.some(x => x.nr === nr)) { S.fz.push({ id: uid(), nr, bes: [], einsaetze: 0, letzter: null, gegessen: false, schreib: [], schicht: S.schicht }); log(nr + ' eingetragen (Zusatzwagen)'); }
+      const s2 = smStand(); if (!s2.zw.includes(nr)) s2.zw.push(nr); s2.zwAuf = false; }
     save(); R(); staerkeZeigen(); const w = document.querySelector(`.ovl [data-wagen="${CSS.escape(nr)}"]`); if (w) w.focus(); return; }
   if (el.dataset.n3 !== undefined) { smStand().prak[el.dataset.n3] = intern(el.value); save(); smStaerkeText(); return; }
   if (el.dataset.wagen !== undefined) { if (e.type === 'change') { wagenBesetzen(el.dataset.wagen, el.closest('.box')); smStaerkeText(); } return; }
@@ -1098,36 +1133,90 @@ async function inflate(bytes) {
     for (;;) { const { done, value } = await r.read(); if (done) break; out += new TextDecoder('latin1').decode(value); } } catch (e) {}
   return out;
 }
-/** Textstücke einer PDF mit Position (einfache Text-PDFs; Scans/Bilder enthalten keinen Text) */
+/** Textstücke einer PDF mit Position. Versteht einfache Schriften (WinAnsi) und eingebettete Schriften mit
+    Zeichentabelle (ToUnicode, z. B. aus Chrome „Als PDF speichern“, Word, Fachprogrammen); auch komprimiert und in Objekt-Streams. */
 async function pdfStuecke(buf) {
-  const latin = b => new TextDecoder('latin1').decode(b), txt = latin(buf), teile = [];
-  const re = /stream\r?\n/g; let m;
+  const latin = b => new TextDecoder('latin1').decode(b), txt = latin(buf);
+  const kann = 'DecompressionStream' in window;
+  // 1. alle Objekte lesen (auch aus Objekt-Streams)
+  const objs = new Map(), streams = [];
+  const re = /(\d+)\s+\d+\s+obj\b/g; let m;
   while ((m = re.exec(txt))) {
-    const start = m.index + m[0].length, ende = txt.indexOf('endstream', start); if (ende < 0) break;
-    const kopf = txt.slice(Math.max(0, txt.lastIndexOf('obj', m.index)), m.index), roh = buf.subarray(start, ende);
-    const inhalt = /FlateDecode/.test(kopf) && 'DecompressionStream' in window ? await inflate(roh) : latin(roh);
-    if (/\bBT\b/.test(inhalt)) teile.push(inhalt);
+    const ende = txt.indexOf('endobj', m.index); if (ende < 0) break;
+    const inhalt = txt.slice(m.index + m[0].length, ende), sp = inhalt.search(/\bstream\r?\n/);
+    let dict = inhalt, stream = '';
+    if (sp >= 0) {
+      dict = inhalt.slice(0, sp);
+      const start = m.index + m[0].length + sp + inhalt.slice(sp).match(/^stream\r?\n/)[0].length, se = txt.indexOf('endstream', start);
+      const roh = buf.subarray(start, se > 0 ? se : start);
+      stream = /FlateDecode/.test(dict) ? (kann ? await inflate(roh) : '') : latin(roh);
+    }
+    objs.set(+m[1], { dict, stream });
+    if (/\/Type\s*\/ObjStm/.test(dict) && stream) {
+      const n = +((dict.match(/\/N\s+(\d+)/) || [])[1] || 0), first = +((dict.match(/\/First\s+(\d+)/) || [])[1] || 0);
+      const kopf = stream.slice(0, first).trim().split(/\s+/).map(Number);
+      for (let i = 0; i < n; i++) { const a = first + kopf[2 * i + 1], b = i < n - 1 ? first + kopf[2 * i + 3] : stream.length;
+        objs.set(kopf[2 * i], { dict: stream.slice(a, b), stream: '' }); }
+    } else if (stream && /\bBT\b/.test(stream)) streams.push(stream);
     re.lastIndex = ende;
   }
+  // 2. Zeichentabellen der Schriften und Schriftnamen (/F1 → Schrift)
+  const cmapLesen = t => {
+    const map = {}; let len = /begincodespacerange\s*<([0-9a-f]+)>/i.test(t) ? RegExp.$1.length / 2 : 2;
+    const hexStr = h => { let s = ''; for (let i = 0; i + 3 < h.length + 1; i += 4) s += String.fromCharCode(parseInt(h.slice(i, i + 4), 16)); return s; };
+    t.replace(/beginbfchar([\s\S]*?)endbfchar/g, (x, b) => { b.replace(/<([0-9a-f]+)>\s*<([0-9a-f]*)>/gi, (y, s, d) => { map[parseInt(s, 16)] = hexStr(d); }); });
+    t.replace(/beginbfrange([\s\S]*?)endbfrange/g, (x, b) => {
+      b.replace(/<([0-9a-f]+)>\s*<([0-9a-f]+)>\s*(<[0-9a-f]*>|\[[^\]]*\])/gi, (y, lo, hi, d) => {
+        const a = parseInt(lo, 16), e = parseInt(hi, 16);
+        if (d[0] === '[') { const l = d.match(/<[0-9a-f]*>/gi) || []; for (let c = a; c <= e; c++) map[c] = hexStr((l[c - a] || '<>').slice(1, -1)); }
+        else { const h = d.slice(1, -1), basis = hexStr(h); for (let c = a; c <= e; c++) map[c] = basis.slice(0, -1) + String.fromCharCode(basis.charCodeAt(basis.length - 1) + c - a); }
+      }); });
+    return { map, len };
+  };
+  const schrift = {}, namen = {};
+  objs.forEach((o, nr) => { const t = o.dict.match(/\/ToUnicode\s+(\d+)\s+\d+\s+R/); if (t && objs.get(+t[1])) schrift[nr] = cmapLesen(objs.get(+t[1]).stream); });
+  const fontDict = d => d.replace(/\/([^\s/<>\[\]()]+)\s+(\d+)\s+\d+\s+R/g, (x, n, r) => { namen[n] = +r; });
+  objs.forEach(o => { const f = o.dict.match(/\/Font\s*(<<[\s\S]*?>>|(\d+)\s+\d+\s+R)/); if (!f) return;
+    if (f[2] && objs.get(+f[2])) fontDict(objs.get(+f[2]).dict); else fontDict(f[1]); });
+  // 3. Text aus den Inhalts-Streams
   const ent = s => s.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g, (x, g) => ({ n: ' ', r: '', t: ' ', b: '', f: '', '(': '(', ')': ')', '\\': '\\' }[g] ?? String.fromCharCode(parseInt(g, 8))));
   const WIN = { '\x96': '–', '\x97': '—', '\x84': '„', '\x93': '“', '\x94': '”', '\x92': '’', '\x80': '€' };
-  const stuecke = [];
-  teile.forEach((t, ti) => {
-    let x = 0, y = 0, k;
-    const tok = /\[((?:\\.|[^\]\\])*)\]\s*TJ|\(((?:\\.|[^)\\])*)\)\s*(?:Tj|'|")|(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]\b|(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b|\bBT\b|T\*/g;
+  const dec = (bytes, cm) => { if (!cm) return bytes.replace(/[\x80-\x9f]/g, c => WIN[c] || '');
+    let s = ''; for (let i = 0; i < bytes.length; i += cm.len) { let c = 0; for (let k = 0; k < cm.len; k++) c = c * 256 + (bytes.charCodeAt(i + k) || 0); s += cm.map[c] ?? ''; } return s; };
+  const hex = h => { h = h.replace(/\s+/g, ''); if (h.length % 2) h += '0'; let s = ''; for (let i = 0; i < h.length; i += 2) s += String.fromCharCode(parseInt(h.slice(i, i + 2), 16)); return s; };
+  const stuecke = [], linien = [];
+  streams.forEach((t, ti) => {
+    const flip = (t.match(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+cm\b/) || [])[4] < 0 ? -1 : 1;
+    // waagerechte Tabellenlinien (Strich oder dünnes Rechteck) – trennen die Zeilen der Tabelle
+    t.replace(/(-?[\d.]+)\s+(-?[\d.]+)\s+m\s+(-?[\d.]+)\s+(-?[\d.]+)\s+l\b/g, (a, x1, y1, x2, y2) => { if (Math.abs(y1 - y2) < 0.5 && Math.abs(x2 - x1) > 40) linien.push({ ti, y: +y1 * flip }); });
+    t.replace(/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+re\b/g, (a, x, y, w, h) => { if (Math.abs(h) < 3 && Math.abs(w) > 40) linien.push({ ti, y: (+y + h / 2) * flip }); });
+    let x = 0, y = 0, cm = null, k;
+    const tok = /\/([^\s/<>\[\]()]+)\s+-?[\d.]+\s+Tf\b|\[((?:\\.|\([^)\\]*(?:\\.[^)\\]*)*\)|<[0-9a-fA-F\s]*>|[^\]])*)\]\s*TJ|\(((?:\\.|[^)\\])*)\)\s*(?:Tj|'|")|<([0-9a-fA-F\s]*)>\s*Tj|(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]\b|(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm\b|\bBT\b|T\*/g;
     while ((k = tok.exec(t))) {
       if (k[0] === 'BT') { x = 0; y = 0; }
       else if (k[0] === 'T*') y -= 12;
-      else if (k[3] !== undefined) { x += +k[3]; y += +k[4]; }
-      else if (k[5] !== undefined) { x = +k[9]; y = +k[10]; }
+      else if (k[1] !== undefined) cm = schrift[namen[k[1]]] || null;
+      else if (k[5] !== undefined) { x += +k[5]; y += +k[6]; }
+      else if (k[7] !== undefined) { x = +k[11]; y = +k[12]; }
       else {
-        let s = k[2] !== undefined ? ent(k[2]) : k[1].replace(/\(((?:\\.|[^)\\])*)\)|(-?[\d.]+)/g, (a, str, num) => str !== undefined ? ent(str) : (+num < -180 ? ' ' : ''));
-        s = s.replace(/[\x80-\x9f]/g, c => WIN[c] || '').replace(/\s+/g, ' ').trim();
-        if (s) stuecke.push({ ti, x, y, s });
+        let s = '';
+        if (k[3] !== undefined) s = dec(ent(k[3]), cm);
+        else if (k[4] !== undefined) s = dec(hex(k[4]), cm);
+        else s = k[2].replace(/\(((?:\\.|[^)\\])*)\)|<([0-9a-fA-F\s]*)>|(-?[\d.]+)/g, (a, str, h, num) =>
+          str !== undefined ? dec(ent(str), cm) : h !== undefined ? dec(hex(h), cm) : (+num < -180 ? ' ' : ''));
+        s = s.replace(/\s+/g, ' ').trim();
+        if (s) stuecke.push({ ti, x, y: y * flip, s });
       }
     }
   });
-  return stuecke.sort((a, b) => a.ti - b.ti || b.y - a.y || a.x - b.x);
+  // nah beieinander liegende Stücke derselben Zeile zusammenfassen (Chrome schreibt oft Wort für Wort)
+  stuecke.sort((a, b) => a.ti - b.ti || b.y - a.y || a.x - b.x);
+  const zus = [];
+  for (const st of stuecke) { const v = zus[zus.length - 1];
+    if (v && v.ti === st.ti && Math.abs(v.y - st.y) < 1 && st.x - v.xe < 12) { v.s += (st.x - v.xe > 1.5 ? ' ' : '') + st.s; v.xe = st.x + st.s.length * 5; }
+    else zus.push({ ...st, xe: st.x + st.s.length * 5 }); }
+  zus.linien = linien;
+  return zus;
 }
 /** Bezeichnungen (DGL, F1, Lap, Krank …) und Namen aus der PDF einander zuordnen */
 function pdfZuordnen(stuecke) {
@@ -1141,14 +1230,19 @@ function pdfZuordnen(stuecke) {
   const escR = t => t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
   const erkenne = s => defs.find(d => new RegExp(`^${d.exakt ? '' : '(?:[FSN]-)?'}${escR(d.t)}(?=$|[\\s(/:,])`, 'i').test(s));
   const personen = S.personal.map(personName).map(n => ({ n, re: new RegExp(`(^|[^\\wäöüß])${escR(nachname(n))}(?=$|[^\\wäöüß])`, 'i') }));
-  const labels = stuecke.map((st, i) => ({ st, i, d: erkenne(st.s) })).filter(x => x.d);
+  const labels = stuecke.map((st, i) => ({ st, i, d: erkenne(st.s) })).filter(x => x.d), lin = stuecke.linien || [];
   const erg = new Map();
   stuecke.forEach(st => {
     const d0 = erkenne(st.s), rest = d0 ? st.s.replace(new RegExp(`^(?:[FSN]-)?${escR(d0.t)}`, 'i'), '') : st.s;
     const namen = personen.filter(p => p.re.test(rest)).map(p => p.n), zeit = rest.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
     if (!namen.length && !zeit) return;
     // zugehörige Bezeichnung: im selben Stück, sonst die nächste darüber (bis 4 pt tiefer erlaubt)
-    const L = d0 ? { d: d0, st } : labels.filter(l => l.st.ti === st.ti && l.st.y >= st.y - 4).sort((a, b) => a.st.y - b.st.y)[0];
+    let L = d0 ? { d: d0, st } : null;
+    if (!L && lin.length) {   // Tabelle: Bezeichnung in derselben Zeile (zwischen denselben Linien)
+      const l2 = lin.filter(l => l.ti === st.ti), oben = Math.min(...l2.filter(l => l.y > st.y).map(l => l.y)), unten = Math.max(...l2.filter(l => l.y < st.y).map(l => l.y));
+      if (isFinite(oben) && isFinite(unten)) L = labels.filter(l => l.st.ti === st.ti && l.st.y < oben && l.st.y > unten && l.st.x <= st.x).sort((a, b) => Math.abs(a.st.y - st.y) - Math.abs(b.st.y - st.y))[0] || null;
+    }
+    if (!L) L = labels.filter(l => l.st.ti === st.ti && l.st.y >= st.y - 4).sort((a, b) => a.st.y - b.st.y)[0];
     if (!L) return;
     const key = L.d.art + '|' + (L.d.k || L.d.n || (L.d.l && L.d.l.nr) || 'sa');
     const e = erg.get(key) || { def: L.d, namen: [], zeit: null }; erg.set(key, e);
@@ -1294,8 +1388,8 @@ async function dateiLesen(file) {
       S.fz.forEach(f => { if (nieAmObjekt(f) && !S.synAus.includes(f.id)) S.synAus.push(f.id); });
       S.smZeiten = {}; S.sm = null;   // neue Zeitregeln gelten sofort
       S.schicht = dienstNachUhr(); if (!S.von && !S.bis) [S.von, S.bis] = S.oeffnung;
+      document.querySelectorAll('.dlg').forEach(x => x.remove());   // offene Einstellungen schließen – vor R(), damit Erinnerungen danach erscheinen
       log('Einstellungen geladen aus ' + file.name); kopf(); save(); R();
-      document.querySelectorAll('.dlg').forEach(x => x.remove());
     });
   } catch (e) {
     hinweis('Diese Datei enthält keine lesbaren Daten. Bitte die Daten-PDF oder eine gesicherte JSON-Datei wählen (die PDF nicht mit einem anderen Programm neu speichern).');
@@ -1351,6 +1445,11 @@ function einstellungen() {
     <div class="feld"><label>Mail-Adresse der Leitstelle</label><input id="eMl" type="email" value="${esc(S.leitstelleMail)}"></div>
     <div class="feld"><label>Zusatz im Betreff (Dienststelle)</label><input id="eBz" value="${esc(S.betreffZusatz)}"></div>
     <div class="feld"><label>Mail-Signatur – {name} und {dienstgrad} kommen aus der SI-Funktion; „Telefon | Nummer“ setzt „Telefon“ links</label><textarea id="eSig" style="min-height:130px">${esc(S.signatur)}</textarea></div>
+    <h3 style="margin-top:16px">Müllabfuhr</h3>
+    <div class="feld"><label>Regel: „erster Abfuhrtag (JJJJ-MM-TT), Tonne alle X Wochen …“, z. B. „2026-12-11, grau 1, gelb 2, blau 4“ – Checklistenpunkte mit „#Müll“ erscheinen nur an Abfuhrtagen</label>
+      <input id="eMu" value="${esc(S.muell ? [S.muell.start, ...S.muell.tonnen.map(t => t.name + ' ' + t.alle)].join(', ') : '')}"></div>
+    <div class="row" style="margin-bottom:10px"><button data-x="ics">Abfuhrkalender (.ics) aus dem Abfallnavi laden</button><span class="k">${S.muellTermine.length ? S.muellTermine.length + ' Termine geladen – haben Vorrang vor der Regel' : 'keine Termine geladen'}</span>
+      ${S.muellTermine.length ? '<button class="klein" data-x="icsweg">Termine löschen</button>' : ''}<input type="file" id="icsDatei" accept=".ics,text/calendar" hidden></div>
     <h3 style="margin-top:16px">Verlauf</h3>
     <details style="margin-bottom:10px"><summary>Verlauf anzeigen (${S.log.length} Einträge)</summary><div class="log">${S.log.map(l => `<div><b>${esc(l.t)}</b>${esc(l.text)}</div>`).join('') || '<div class="leer">Noch nichts passiert.</div>'}</div></details>
     <h3 style="margin-top:16px">Passwort</h3>
@@ -1360,6 +1459,11 @@ function einstellungen() {
     <div class="row" style="justify-content:flex-end"><button data-x="ab">Abbrechen</button><button class="p" data-x="sp">Speichern</button></div>`, d => {
     const v = id => d.querySelector('#' + id).value.trim();
     d.querySelector('[data-x=ab]').onclick = () => d.remove();
+    d.querySelector('[data-x=ics]').onclick = () => d.querySelector('#icsDatei').click();
+    const iw = d.querySelector('[data-x=icsweg]'); if (iw) iw.onclick = () => { S.muellTermine = []; save(); d.remove(); einstellungen(); };
+    d.querySelector('#icsDatei').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      const t = icsLesen(await f.text()); if (!t.length) return hinweis('In der Datei wurden keine Abfuhrtermine gefunden.');
+      S.muellTermine = t; log(`Abfuhrkalender geladen: ${t.length} Termine`); save(); d.remove(); einstellungen(); R(); };
     d.querySelector('[data-x=sp]').onclick = async () => {
       const p1 = d.querySelector('#ePw1').value, p2 = d.querySelector('#ePw2').value;
       if (p1 || p2) {
@@ -1385,6 +1489,8 @@ function einstellungen() {
         .map(z => { const vor = z.find(x => /^-\d+$/.test(x)), nach = z.find(x => /^\+\d+$/.test(x)), wg = z.find(x => /^wagen\s+\d+$/i.test(x));
           const zeiten = Object.fromEntries(z.map(x => x.match(/^(Früh|Spät|Nacht)\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/)).filter(Boolean).map(m => [m[1], [m[2].padStart(5, '0'), m[3].padStart(5, '0')]]));
           return { k: z[0], bez: z[1] && !/^führung$/i.test(z[1]) && !/^[+-]\d+$/.test(z[1]) && !/^wagen/i.test(z[1]) && !/^(Früh|Spät|Nacht)\s/.test(z[1]) ? z[1] : z[0], fuehrung: z.some(x => /^führung$/i.test(x)), vor: vor ? -vor : 0, nach: nach ? +nach : 0, wagen: wg ? wg.replace(/\D/g, '') : '', zeiten }; });
+      { const mu = v('eMu').split(',').map(x => x.trim()).filter(Boolean), st = mu.find(x => /^\d{4}-\d{2}-\d{2}$/.test(x));
+        S.muell = st ? { start: st, tonnen: mu.filter(x => x !== st).map(x => x.split(/\s+/)).filter(x => x[0] && +x[1] > 0).map(x => ({ name: x[0], alle: +x[1] })) } : null; }
       S.checkliste = d.querySelector('#eCk').value.split('\n').map(x => x.trim()).filter(Boolean);
       S.emBez = v('eEm') || 'F{n}'; S.emNr = v('eEn'); S.emAnzahl = +v('eEa') || 0;
       S.emVersatz = Object.fromEntries(v('eEv').split(/[,;]/).map(x => x.split(':').map(y => y.trim())).filter(x => x[0] && x[1] && !isNaN(+x[1])).map(([n, m]) => [n, +m])); S.prakBez = v('ePr') || 'Prak'; S.leitstelleMail = v('eMl'); S.betreffZusatz = v('eBz'); S.signatur = d.querySelector('#eSig').value.trim();
