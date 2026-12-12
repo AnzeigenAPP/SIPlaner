@@ -316,7 +316,6 @@ details.weitere .tiles{margin-top:10px}
         <button data-a="cebius" id="cebKnopf">Infolisten Cebius</button>
         <button data-a="staerke" id="smKnopf">Stärkemeldung</button>
       </div>
-      <span class="k" id="cebInfo"></span>
     </div>
 
     <div class="card check noprint">
@@ -346,7 +345,7 @@ const VORLAUF = 30;          // Innendienst kommt ca. 30 Min vor Schichtbeginn
 const MIN_ABSCHNITT = 30;    // kürzester Abschnitt am Objekt beim Vorschlag
 const ERINNERUNG = 15;       // Minuten vor dem Wechsel am Objekt
 const MARKE = 'SIPLANER-DATEN:';
-const VERSION = '12.12.2026 · 12:35';   // Kennung der Ladedaten in PDF-Dateien
+const VERSION = '12.12.2026 · 12:40';   // Kennung der Ladedaten in PDF-Dateien
 const VAN = '<svg class="van" viewBox="0 0 64 34" aria-hidden="true"><path fill="currentColor" d="M4 9.5C4 6.5 6.4 4 9.5 4H41c2 0 3.8.9 5 2.5l7.2 9.3 5.7 2.3c1.9.8 3.1 2.6 3.1 4.6V26c0 1.4-1.1 2.5-2.5 2.5h-3.4a6.6 6.6 0 0 0-13.1 0H23.2a6.6 6.6 0 0 0-13.1 0H6.5C5.1 28.5 4 27.4 4 26z"/><path fill="#10285a" d="M42 8.5h-6.5v8h13l-4.6-6.4A2.5 2.5 0 0 0 42 8.5zM9 8.5h10v8H9zM22.5 8.5h10v8h-10z"/><circle cx="16.6" cy="28.5" r="4.6" fill="currentColor"/><circle cx="51" cy="28.5" r="4.6" fill="currentColor"/><circle cx="16.6" cy="28.5" r="1.8" fill="#10285a"/><circle cx="51" cy="28.5" r="1.8" fill="#10285a"/></svg>';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -586,7 +585,7 @@ function R(planBleibt) {
   /* Infolisten erst, wenn alle EM besetzt sind */
   const fehlt = cebiusFehlt();
   $('#cebKnopf').className = fehlt ? 'aus' : '';
-  $('#cebInfo').textContent = fehlt || '';
+  $('#cebKnopf').title = fehlt ? fehlt.replace(/^Infolisten: /, '') : '';
 
   /* Checkliste zum Abhaken – „@Beginn“ oder „@06:00“ = bis dahin erledigt, sonst rot mit ! */
   const cps = S.checkliste.map((roh, i) => ({ ...checkPunkt(roh), i })).filter(c => c.zeigen !== false), erledigt = cps.filter(c => S.check[ckKey(c.t)]).length;
