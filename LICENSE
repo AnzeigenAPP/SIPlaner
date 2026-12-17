@@ -1,0 +1,33 @@
+Innendienst-Panel
+
+Copyright (c) 2026 Lucas Rockel (@AnzeigenApp). Alle Rechte vorbehalten.
+
+Dieser Quellcode und die Anwendung sind urheberrechtlich geschützt.
+Ohne vorherige schriftliche Zustimmung des Urhebers ist es nicht gestattet,
+den Code oder Teile davon zu kopieren, weiterzugeben, zu verändern, zu
+veröffentlichen, zu verkaufen oder in andere Anwendungen zu übernehmen.
+
+Die Bereitstellung auf GitHub dient allein der Nutzung der Anwendung im Browser
+und ist keine Erlaubnis zur Weiterverwendung des Codes.
+
+Anfragen: GitHub @AnzeigenApp
+
+----------------------------------------------------------------------
+Drittsoftware
+
+Für die Texterkennung eingescannter PDFs enthält index.html (am Dateiende,
+komprimiert) folgende Bestandteile. Sie sind vom obigen Vorbehalt ausgenommen
+und unterliegen ausschließlich ihren eigenen Lizenzen:
+
+- PDF.js (pdfjs-dist 3.11.174), Copyright Mozilla Foundation, Apache License 2.0
+- Tesseract.js 6.0.1, Apache License 2.0 (eine Zeile korrigiert: Sprachcode
+  statt Sprachdaten beim Initialisieren)
+- tesseract.js-core 6.1.2 (Tesseract OCR), Copyright Google Inc. und
+  Tesseract-Autoren, Apache License 2.0
+- deu.traineddata (tessdata_best), Copyright Google Inc., Apache License 2.0;
+  npm-Paket @tesseract.js-data/deu, MIT
+- in Tesseract.js enthalten: regenerator-runtime (MIT), buffer (MIT),
+  ieee754 (BSD-3-Clause), zlib.js (MIT)
+
+Die vollständigen Lizenztexte stehen in index.html im Block „lizenzen“ und im
+Panel unter ⚙ → Lizenzen. Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
